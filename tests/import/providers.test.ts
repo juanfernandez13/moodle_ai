@@ -373,10 +373,66 @@ test("as imagens do documento vão como partes image_url, com o texto", async ()
   }
 });
 
-test("o endereço só vale para a Outra IA", async () => {
+const KEY_VARIABLES = AI_PROVIDER_IDS.map((id) => AI_PRESETS[id].keyVariable);
+/** Guarda as chaves do ambiente, deixa só as que o teste pede e devolve tudo no fim. */
+function serverKeys(
+  context: { after(run: () => void): void },
+  keys: Partial<Record<AiProviderId, string>>,
+) {
+  const previous = KEY_VARIABLES.map((name) => process.env[name]);
+  context.after(() =>
+    KEY_VARIABLES.forEach((name, index) => {
+      const value = previous[index];
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }),
+  );
+  for (const id of AI_PROVIDER_IDS) {
+    const value = keys[id];
+    if (value === undefined) delete process.env[AI_PRESETS[id].keyVariable];
+    else process.env[AI_PRESETS[id].keyVariable] = value;
+  }
+}
+
+test("uma IA conhecida aceita outro endereço, com a chave digitada junto", async () => {
   for (const provider of ["openai", "gemini", "claude"] as const) {
+    let seen: { url: string; auth: string | null } | null = null;
     const result = await interpretText(
-      { ...request(provider), baseUrl: "https://ia.exemplo.com/v1" },
+      { ...request(provider), baseUrl: "https://ia.exemplo.com/v1/" },
+      {
+        fetch: async (url, options) => {
+          seen = {
+            url: String(url),
+            auth: new Headers(options?.headers).get("authorization"),
+          };
+          return chatReply(envelope);
+        },
+      },
+    );
+    assert.equal(result.ok, true, `${provider}: ${JSON.stringify(result.issues)}`);
+    assert.deepEqual(seen, {
+      url: "https://ia.exemplo.com/v1/chat/completions",
+      auth: "Bearer MEMORY-SECRET",
+    });
+  }
+});
+
+test("a chave do servidor nunca vai para um endereço digitado na tela", async (context) => {
+  serverKeys(context, {
+    gemini: "CHAVE-DO-SERVIDOR",
+    openai: "CHAVE-DO-SERVIDOR",
+    claude: "CHAVE-DO-SERVIDOR",
+    custom: "CHAVE-DO-SERVIDOR",
+  });
+  for (const provider of AI_PROVIDER_IDS) {
+    const result = await interpretText(
+      {
+        text,
+        profile: "docx-topicos-v1",
+        provider,
+        model: "test-model",
+        baseUrl: "https://ia.exemplo.com/v1",
+      },
       {
         fetch: async () => {
           throw new Error("Não deveria chamar.");
@@ -384,8 +440,72 @@ test("o endereço só vale para a Outra IA", async () => {
       },
     );
     assert.equal(result.ok, false, provider);
-    assert.ok(result.issues.some((issue) => issue.path === "baseUrl"));
+    assert.ok(
+      result.issues.some((issue) => issue.code === "invalid_base_url"),
+      `${provider}: ${JSON.stringify(result.issues)}`,
+    );
+    assert.equal(JSON.stringify(result).includes("CHAVE-DO-SERVIDOR"), false);
   }
+});
+
+test("o endereço padrão escrito na tela vale como o padrão, com a chave do servidor", async (context) => {
+  serverKeys(context, { gemini: "CHAVE-DO-SERVIDOR" });
+  let seen: { url: string; auth: string | null } | null = null;
+  const result = await interpretText(
+    {
+      text,
+      profile: "docx-topicos-v1",
+      provider: "gemini",
+      model: "test-model",
+      baseUrl: `${AI_PRESETS.gemini.baseUrl}/`,
+    },
+    {
+      fetch: async (url, options) => {
+        seen = {
+          url: String(url),
+          auth: new Headers(options?.headers).get("authorization"),
+        };
+        return chatReply(envelope);
+      },
+    },
+  );
+  assert.equal(result.ok, true, JSON.stringify(result.issues));
+  assert.deepEqual(seen, {
+    url: expectedUrl("gemini"),
+    auth: "Bearer CHAVE-DO-SERVIDOR",
+  });
+});
+
+test("o endereço digitado de uma IA conhecida passa pela mesma conferência", async () => {
+  for (const bad of [
+    "http://ia.exemplo.com/v1",
+    "https://usuario:senha@ia.exemplo.com/v1",
+    "isto não é um endereço",
+  ]) {
+    const result = await interpretText(
+      { ...request("gemini"), baseUrl: bad },
+      {
+        fetch: async () => {
+          throw new Error("Não deveria chamar.");
+        },
+      },
+    );
+    assert.ok(
+      result.issues.some((issue) => issue.code === "invalid_base_url"),
+      bad,
+    );
+  }
+});
+
+test("sem IA não há endereço", async () => {
+  const result = await interpretText({
+    text,
+    profile: "docx-topicos-v1",
+    provider: "offline",
+    baseUrl: "https://ia.exemplo.com/v1",
+  });
+  assert.equal(result.ok, false);
+  assert.ok(result.issues.some((issue) => issue.path === "baseUrl"));
 });
 
 test("a Outra IA pede modelo e endereço, e confere o endereço digitado", async (context) => {

@@ -9,8 +9,16 @@ import { AI_NAME, AI_ORDER } from "./ai-names.ts";
 
 type Problem = { field: "key" | "model" | "baseUrl"; text: string };
 
+const sameAddress = (one: string, other: string) =>
+  one.trim().replace(/\/+$/, "") === other.trim().replace(/\/+$/, "");
+/** O endereço que o campo mostra ao abrir: o digitado nesta aba, senão o da própria IA (a Outra IA não tem um). */
+const shownAddress = (name: AiProvider, keys: TabKeys) =>
+  keys[name]?.baseUrl || AI_PRESETS[name].baseUrl || "";
+
 /**
- * "Adicionar chave": uma janelinha com a IA, a chave, o modelo e, na Outra IA, o endereço do serviço.
+ * "Adicionar chave": uma janelinha com a IA, o endereço do serviço, a chave e o modelo. Nas IAs conhecidas o endereço já
+ * vem escrito e pode ser trocado (um serviço compatível, um proxy); trocado, pede a chave digitada aqui, porque a chave
+ * do servidor só vai para o endereço do servidor.
  * A chave só sobe para o estado da tela (nunca para localStorage, sessionStorage ou IndexedDB)
  * e some quando a aba fecha. O Modal prende o foco, fecha com Esc e devolve o foco a quem a abriu.
  * Quem já tem chave (nesta aba ou no servidor) pode só trocar o modelo: a chave em branco mantém a que já vale.
@@ -37,7 +45,7 @@ export function AddKeyDialog({
   const [name, setName] = useState<AiProvider>(initial);
   const [key, setKey] = useState("");
   const [model, setModel] = useState(keys[initial]?.model ?? "");
-  const [baseUrl, setBaseUrl] = useState(keys[initial]?.baseUrl ?? "");
+  const [baseUrl, setBaseUrl] = useState(shownAddress(initial, keys));
   const [problem, setProblem] = useState<Problem | null>(null);
   const keyRef = useRef<HTMLInputElement>(null);
   const modelRef = useRef<HTMLInputElement>(null);
@@ -60,7 +68,7 @@ export function AddKeyDialog({
     setName(next);
     setKey("");
     setModel(keys[next]?.model ?? "");
-    setBaseUrl(keys[next]?.baseUrl ?? "");
+    setBaseUrl(shownAddress(next, keys));
     setProblem(null);
   }
 
@@ -79,13 +87,22 @@ export function AddKeyDialog({
     if (needsDetails && !baseUrl.trim())
       return fail("baseUrl", "Diga o endereço da IA.", urlRef);
     if (!typed && !hasKey) return fail("key", "Cole a chave.", keyRef);
+    // Em branco ou igual ao da IA, vale o endereço dela e nada é guardado.
+    const address =
+      preset.baseUrl !== null &&
+      (!baseUrl.trim() || sameAddress(baseUrl, preset.baseUrl))
+        ? ""
+        : baseUrl.trim();
+    // Outro endereço só com a chave desta aba: a do servidor não vai para um endereço digitado.
+    if (address && !typed && !keys[name]?.apiKey)
+      return fail("key", "Com outro endereço, cole a chave.", keyRef);
     if (needsDetails && !model.trim())
       return fail("model", "Diga o modelo.", modelRef);
     // Chave em branco fica com a que já vale (a desta aba, ou a do servidor, que não passa por aqui).
     onSave(name, {
       apiKey: typed || (keys[name]?.apiKey ?? ""),
       model: model.trim(),
-      baseUrl: name === "custom" ? baseUrl.trim() : "",
+      baseUrl: address,
     });
   }
 
@@ -122,39 +139,38 @@ export function AddKeyDialog({
             ))}
           </div>
         </fieldset>
-        {name === "custom" && (
-          <div className="entry-field">
-            <label className="entry-label" htmlFor={urlId}>
-              Endereço
-              {!needsDetails && <span className="entry-optional"> (opcional)</span>}
-            </label>
-            <input
-              id={urlId}
-              ref={urlRef}
-              className="entry-input"
-              type="url"
-              inputMode="url"
-              maxLength={500}
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              placeholder="https://openrouter.ai/api/v1"
-              value={baseUrl}
-              aria-invalid={problem?.field === "baseUrl" ? true : undefined}
-              aria-describedby={describedBy("baseUrl")}
-              onChange={(event) => {
-                setBaseUrl(event.target.value);
-                setProblem(null);
-              }}
-            />
-            {problem?.field === "baseUrl" && (
-              <p className="entry-error" id={errorId} role="alert">
-                <TriangleAlert size={14} aria-hidden="true" />
-                {problem.text}
-              </p>
-            )}
-          </div>
-        )}
+        {/* Em toda IA: nas conhecidas o endereço vem escrito, para poder ser trocado. */}
+        <div className="entry-field">
+          <label className="entry-label" htmlFor={urlId}>
+            Endereço
+            {!needsDetails && <span className="entry-optional"> (opcional)</span>}
+          </label>
+          <input
+            id={urlId}
+            ref={urlRef}
+            className="entry-input"
+            type="url"
+            inputMode="url"
+            maxLength={500}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            placeholder={preset.baseUrl ?? "https://openrouter.ai/api/v1"}
+            value={baseUrl}
+            aria-invalid={problem?.field === "baseUrl" ? true : undefined}
+            aria-describedby={describedBy("baseUrl")}
+            onChange={(event) => {
+              setBaseUrl(event.target.value);
+              setProblem(null);
+            }}
+          />
+          {problem?.field === "baseUrl" && (
+            <p className="entry-error" id={errorId} role="alert">
+              <TriangleAlert size={14} aria-hidden="true" />
+              {problem.text}
+            </p>
+          )}
+        </div>
         <div className="entry-field">
           <div className="entry-key-row">
             <label className="entry-label" htmlFor={keyId}>

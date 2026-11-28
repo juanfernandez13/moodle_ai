@@ -29,8 +29,8 @@ type Options = Pick<
 /** As IAs que a entrada oferece (src/shared/ai-providers.ts). "Sem IA" é o mesmo que Criar manualmente e não aparece mais. */
 export type AiProvider = AiProviderId;
 /**
- * Chave, modelo e (na Outra IA) endereço digitados nesta aba; cada um pode ficar em branco, e então vale o do servidor ou
- * o padrão. Vive só na memória da aba: nunca vai para o armazenamento do navegador.
+ * Chave, modelo e endereço digitados nesta aba; cada um pode ficar em branco, e então vale o do servidor ou o padrão (o
+ * endereço fica em branco quando é o da própria IA). Vive só na memória da aba: nunca vai para o armazenamento do navegador.
  */
 export interface TabKey {
   apiKey: string;
@@ -159,8 +159,8 @@ export function useCourseImport({
     const tabKey = keys[provider];
     const typedKey = tabKey?.apiKey.trim() ?? "";
     const typedModel = tabKey?.model.trim() ?? "";
-    // O endereço só existe na Outra IA; nas demais ele nunca vai.
-    const typedBaseUrl = provider === "custom" ? (tabKey?.baseUrl.trim() ?? "") : "";
+    // O endereço só vai quando a pessoa o trocou (ou, na Outra IA, o digitou): em branco, vale o da IA ou o do servidor.
+    const typedBaseUrl = tabKey?.baseUrl.trim() ?? "";
     try {
       let response: Response;
       if (textOnly)

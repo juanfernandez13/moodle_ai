@@ -54,21 +54,22 @@ const options = {
   provider,
   apiKey: z.string().max(2000).optional(),
   model: z.string().min(1).max(200).optional(),
-  // Só a "Outra IA" tem endereço próprio; as demais já o têm (src/shared/ai-providers.ts).
+  // O endereço digitado na tela. A "Outra IA" depende dele; as demais têm o seu (src/shared/ai-providers.ts) e aceitam
+  // outro, desde que a chave venha junto (endpoint.ts).
   baseUrl: z.string().min(1).max(500).optional(),
 };
-/** O endereço de outra IA não vale para uma IA que já tem o seu: seria um jeito de desviar a chamada. */
+/** Sem IA não há para onde chamar: um endereço ali é engano de quem montou o pedido. */
 function misplacedBaseUrl(input: {
   provider: ImportProvider;
   baseUrl?: string | undefined;
 }): ImportResult | null {
-  if (input.baseUrl === undefined || input.provider === "custom") return null;
+  if (input.baseUrl === undefined || input.provider !== "offline") return null;
   return {
     ok: false,
     issues: [
       issue(
         "invalid_import_input",
-        "O endereço só vale para a Outra IA.",
+        "O endereço só vale com uma IA.",
         "baseUrl",
       ),
     ],

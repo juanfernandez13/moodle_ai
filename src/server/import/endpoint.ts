@@ -15,6 +15,22 @@ export interface Endpoint {
   url: string;
 }
 
+const withoutEndSlash = (value: string) => value.trim().replace(/\/+$/, "");
+/**
+ * O endereço que a tela mandou, ou nada quando ela não mandou ou mandou o próprio endereço padrão da IA (a tela mostra
+ * o padrão escrito no campo, para a pessoa poder mudar; sem mudança, vale como se nada tivesse sido digitado).
+ */
+function typedBaseUrl(
+  typed: string | undefined,
+  presetUrl: string | null,
+): string | undefined {
+  const value = typed?.trim();
+  if (!value) return undefined;
+  if (presetUrl !== null && withoutEndSlash(value) === withoutEndSlash(presetUrl))
+    return undefined;
+  return value;
+}
+
 export function resolveEndpoint(
   provider: Exclude<ImportProvider, "offline">,
   dependencies: Pick<ImportDependencies, "apiKey" | "model" | "baseUrl">,
@@ -41,26 +57,32 @@ export function resolveEndpoint(
       "invalid_model",
       "Informe um identificador de modelo válido.",
     );
-  // As IAs conhecidas têm o endereço delas. Só a "Outra IA" usa o digitado: o do servidor vale sem conferência
-  // (quem o escreveu administra o servidor); o da tela passa pela conferência de endereço.
-  let baseUrl = preset.baseUrl;
-  if (baseUrl === null) {
+  // De onde vem o endereço, nesta ordem: o digitado na tela, o da IA conhecida, o do servidor (só a "Outra IA" tem).
+  // O da tela passa pela conferência de endereço; o do servidor vale sem ela (quem o escreveu administra o servidor).
+  const typedUrl = typedBaseUrl(dependencies.baseUrl, preset.baseUrl);
+  let baseUrl: string;
+  if (typedUrl !== undefined) {
+    // A chave do servidor só vai para o endereço do servidor. Com um endereço digitado, a chave tem de vir da mesma
+    // tela: sem isso, qualquer pessoa apontaria a chamada para um endereço dela e receberia a chave do servidor.
+    if (!dependencies.apiKey?.trim())
+      throw new ImportError(
+        "invalid_base_url",
+        "Com outro endereço, informe também a chave nesta aba.",
+      );
+    const checked = checkBaseUrl(typedUrl);
+    if (!checked.ok) throw new ImportError("invalid_base_url", checked.message);
+    baseUrl = checked.url;
+  } else if (preset.baseUrl !== null) baseUrl = preset.baseUrl;
+  else {
     const environmentUrl = preset.baseUrlVariable
       ? process.env[preset.baseUrlVariable]?.trim()
       : undefined;
-    const typed = dependencies.baseUrl?.trim();
-    const raw = typed || environmentUrl;
-    if (!raw)
+    if (!environmentUrl)
       throw new ImportError(
         "invalid_base_url",
         "Informe o endereço da IA. Exemplo: https://openrouter.ai/api/v1",
       );
-    if (typed) {
-      const checked = checkBaseUrl(typed);
-      if (!checked.ok)
-        throw new ImportError("invalid_base_url", checked.message);
-      baseUrl = checked.url;
-    } else baseUrl = raw;
+    baseUrl = environmentUrl;
   }
   return {
     preset,
