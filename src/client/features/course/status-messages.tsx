@@ -9,7 +9,7 @@ type Props = Pick<
 
 // A leitura da Matriz avisa no cartão da IA, logo abaixo do botão que a pessoa apertou (o aviso do alto empurraria a tela).
 const BUSY_TEXT = {
-  export: "Preparando o arquivo do curso…",
+  export: "Preparando o arquivo da disciplina…",
   copy: "Preparando a cópia…",
 } as const;
 

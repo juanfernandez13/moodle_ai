@@ -32,7 +32,6 @@ export function DateReviewStep({
   return (
     <>
       <div className="dw-body dw-body-table">
-        <h2 className="visually-hidden">Conferir</h2>
         {courseTitle && (
           <p className="dw-course-line">
             <GraduationCap size={24} aria-hidden="true" />

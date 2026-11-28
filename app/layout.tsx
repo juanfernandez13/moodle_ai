@@ -9,6 +9,7 @@ import "./styles/tools.css";
 import "./styles/students.css";
 import "./styles/dates.css";
 import "./styles/page-turn.css";
+import "./styles/step-stack.css";
 
 export const metadata: Metadata = {
   title: "Moodle IA — preparar disciplinas",

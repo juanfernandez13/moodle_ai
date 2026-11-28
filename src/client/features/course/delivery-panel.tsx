@@ -1,5 +1,4 @@
 "use client";
-import { useId } from "react";
 import { Download } from "lucide-react";
 import type { CourseProject } from "../../project.ts";
 import { downloadFile } from "../../download.ts";
@@ -8,25 +7,16 @@ import type { CourseBuilderModel } from "./hooks/use-course-builder.ts";
 type Props = {
   project: CourseProject;
   artifact: NonNullable<CourseBuilderModel["artifact"]>;
-  /** The class of the page turn, while this page comes in. */
-  turnClass?: string | undefined;
 };
 
-export function DeliveryPanel({ artifact, project, turnClass }: Props) {
-  const titleId = useId();
+export function DeliveryPanel({ artifact, project }: Props) {
   // O arquivo guarda o curso como estava quando foi conferido: o que a pessoa mudou depois não entra nele.
   const changed = project.draft.revision !== artifact.revision;
   // Só quizzes: o arquivo entra numa disciplina que já existe, e a opção de restaurar errada apaga o conteúdo dela.
   const quizOnly = project.draft.metadata.quizOnly === true;
   return (
-    <section
-      className={`delivery surface-panel${turnClass ? ` ${turnClass}` : ""}`}
-      aria-labelledby={titleId}
-    >
+    <div className="delivery">
       <div>
-        <h2 id={titleId}>
-          {quizOnly ? "Seus quizzes estão prontos!" : "Sua disciplina está pronta!"}
-        </h2>
         <p>
           {changed
             ? "Você mudou a disciplina depois. O arquivo não tem essas mudanças."
@@ -61,6 +51,6 @@ export function DeliveryPanel({ artifact, project, turnClass }: Props) {
         <Download size={18} aria-hidden="true" />
         {quizOnly ? "Baixar quizzes (.mbz)" : "Baixar disciplina (.mbz)"}
       </button>
-    </section>
+    </div>
   );
 }

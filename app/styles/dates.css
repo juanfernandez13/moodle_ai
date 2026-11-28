@@ -1,24 +1,20 @@
-/* Datas (/datas): "Ajustar datas", um assistente de quatro passos numa página só.
+/* Datas (/datas): "Ajustar datas", quatro passos empilhados (StepStack, step-stack.css) numa página só.
    Carregado depois de globals.css, shell.css e tools.css; tudo é escopado em .dates-wizard (e nas classes dw-*),
    então Alunos, entrada e editor não são tocados.
 
-   Estrutura: .dw-top (título, "Testar sem o Moodle", passos) > .dw-stage > .dw-body (conteúdo do passo) + .dw-actions
-   (Voltar à esquerda, botão principal na ponta da direita). O painel é vidro (.surface-panel, globals.css); campos,
-   cartões e a tabela ficam opacos (var(--surface)), então o texto nunca fica sobre as linhas do caderno.
+   Estrutura: .dw-top (o aviso de teste e "Testar sem o Moodle") e o StepStack. O corpo de cada passo é .dw-body (conteúdo)
+   + .dw-actions (Voltar à esquerda, botão principal na ponta da direita). Campos, cartões e a tabela ficam opacos
+   (var(--surface)), então o texto nunca fica sobre as linhas do caderno.
 
-   Altura: com 720px de largura e 540px de altura ou mais (contrato do shell.css) o painel encolhe para caber na janela e
-   só .dw-body rola por dentro (a tabela do passo 4 rola sozinha). Em janelas menores a página rola como qualquer outra.
+   Altura: a página rola como qualquer outra; a tabela do passo 4 e a lista de disciplinas têm altura máxima e rolam sozinhas.
    Tamanhos: texto de 14px, apoio de 13px, controles com a altura de --ctl (36px com o mouse, 44px no toque).
-   Laranja (#c4600a) só marca o que muda o Moodle. Linhas de 1px (só o anel de foco tem 2px); pesos leves (globals.css). */
+   Laranja marca a ferramenta e o que muda o Moodle. Linhas de 1px (só o anel de foco tem 2px). */
 
 .application .dates-wizard {
   --dw-warn: #c4600a;
   --dw-warn-soft: #fef1e4;
-  --dw-pad-x: 20px;
-  --dw-radius: 14px;
   gap: 12px;
-  padding: 14px var(--dw-pad-x) 14px;
-  border-radius: var(--dw-radius);
+  padding: 0;
   font-size: 0.875rem;
 }
 .theme-dark .application .dates-wizard {
@@ -31,36 +27,22 @@
   letter-spacing: -0.01em;
 }
 
-/* ---------- Topo: título, modo de teste e passos ---------- */
+/* ---------- Topo: o aviso do modo de teste e a entrada nele, na ponta direita, acima dos passos ---------- */
 .dates-wizard .dw-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "title mode"
-    "steps steps";
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
 }
 .dw-title {
-  grid-area: title;
-  min-height: var(--ctl);
-  align-content: center;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 16px;
   min-width: 0;
 }
-.dates-wizard .dw-title h1 {
-  margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.2;
-}
 .dw-mode {
-  grid-area: mode;
-  justify-self: end;
   margin-right: -10px;
 }
 .dw-chip {
@@ -72,7 +54,7 @@
   min-height: 26px;
   padding: 0 10px;
   border: 1px solid color-mix(in srgb, var(--dw-warn) 60%, transparent);
-  border-radius: 99px;
+  border-radius: var(--radius-badge);
   background: var(--dw-warn-soft);
   color: var(--text);
   font-size: 0.8125rem;
@@ -81,10 +63,6 @@
 .dw-chip svg {
   width: 14px;
   height: 14px;
-}
-/* Passos: o desenho é o do Trail (globals.css, .trail), o mesmo da entrada, de Alunos e do editor; aqui só o lugar na grade. */
-.dw-steps {
-  grid-area: steps;
 }
 
 /* ---------- Aviso (erros) ---------- */
@@ -160,7 +138,7 @@
   margin: 0;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--support);
   color: var(--muted);
   font-size: 0.875rem;
@@ -170,7 +148,7 @@
   margin: 0;
   padding: 6px 12px;
   border: 1px solid color-mix(in srgb, var(--error) 55%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--error) 7%, var(--surface));
   color: var(--error);
   font-size: 0.875rem;
@@ -181,7 +159,7 @@
   gap: 8px;
   min-height: var(--ctl);
   padding: 0 16px;
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   font-size: 0.875rem;
   font-weight: var(--w-medium);
 }
@@ -207,7 +185,7 @@
   min-height: var(--ctl);
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--action);
   font-size: 0.8125rem;
@@ -286,7 +264,7 @@
   min-height: calc(var(--ctl) - 8px);
   padding: 0 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-badge);
   background: transparent;
   color: var(--action);
   font-size: 0.8125rem;
@@ -304,7 +282,7 @@
   margin: 0;
   padding: 6px 12px;
   border: 1px solid color-mix(in srgb, var(--dw-warn) 60%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--dw-warn-soft);
   color: var(--text);
   font-size: 0.8125rem;
@@ -319,7 +297,7 @@
   gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 .dw-seal {
@@ -394,7 +372,7 @@
   min-height: 52px;
   padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
   font-size: 0.875rem;
@@ -472,30 +450,20 @@
 }
 
 /* ---------- Passo 3: perguntas ---------- */
+/* As perguntas ficam lado a lado, como campos de um formulário: rótulo em cima, controle embaixo, sem um cartão em volta
+   de cada uma (o quadro do passo já é o cartão). Em tela estreita, uma embaixo da outra. */
 .dw-questions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 48px;
 }
 .dw-question {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-/* Com subgrid, título, controle e legenda de cada pergunta ficam alinhados entre os cartões, mesmo quando um título quebra. */
-@supports (grid-template-rows: subgrid) {
-  .dw-question {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: span 3;
-    justify-items: start;
-  }
 }
 .application .dw-input.dw-date {
   max-width: 200px;
@@ -576,18 +544,19 @@
   gap: 4px 12px;
   padding: 2px 6px 2px 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--surface);
 }
 .dw-times-line {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
+  min-width: 0;
   margin: 0;
   font-size: 0.875rem;
 }
 .dw-times-line > svg {
+  flex: none;
   width: 16px;
   height: 16px;
   color: var(--action);
@@ -610,10 +579,10 @@
 .dw-table-wrap {
   flex: 1 1 auto;
   min-height: 0;
-  max-height: min(60vh, 520px);
+  max-height: min(max(220px, calc(100dvh - 430px)), 520px);
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   scrollbar-width: thin;
   scrollbar-color: var(--button-border) transparent;
@@ -747,75 +716,15 @@
   font-weight: 400;
 }
 
-/* ---------- Notebook: a página não rola; o corpo do passo rola por dentro ---------- */
-@media (min-width: 720px) and (min-height: 540px) {
-  .dw-stage {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-  .dw-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    margin: -4px;
-    padding: 4px;
-    overflow: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--button-border) transparent;
-  }
-  .dw-actions {
-    flex: 0 0 auto;
-  }
-  .dw-body > * {
-    flex-shrink: 0;
-  }
-  /* A tabela é a única parte que encolhe: ocupa o que sobra e rola dentro dela. */
-  .dw-body > .dw-table-wrap {
-    flex: 1 1 auto;
-    min-height: 150px;
-    max-height: none;
-  }
-  /* Lista de cursos: título, busca e a frase "8 unidades · 21 atividades" ficam à vista; só a lista rola. */
-  .dw-body-list > .dw-choice {
-    flex: 0 1 auto;
-    min-height: 0;
-  }
-  .dw-body-list .dw-courses {
-    flex: 0 1 auto;
-    align-content: start;
-    min-height: 150px;
-    margin: -4px;
-    padding: 4px;
-    overflow: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--button-border) transparent;
-  }
-}
-/* Janelas baixas (notebook de 720px): menos respiro vertical, mesmo tamanho de letra. */
-@media (min-width: 720px) and (max-height: 760px) {
-  .application .dates-wizard {
-    gap: 10px;
-    padding-top: 12px;
-    padding-bottom: 12px;
-  }
-  .dates-wizard .dw-top {
-    padding-bottom: 10px;
-  }
-  .dw-stage,
-  .dw-body {
-    gap: 12px;
-  }
-}
-/* Telas altas: um pouco mais de ar. */
-@media (min-height: 900px) and (min-width: 1100px) {
-  .application .dates-wizard {
-    --dw-pad-x: 24px;
-    gap: 16px;
-    padding: 20px var(--dw-pad-x) 18px;
-  }
-  .dw-stage,
-  .dw-body {
-    gap: 16px;
-  }
+/* Lista de disciplinas: só ela rola, com uma altura máxima; a busca e a frase "8 unidades · 21 atividades" ficam à vista. */
+.dw-body-list .dw-courses {
+  align-content: start;
+  max-height: max(220px, calc(100dvh - 520px));
+  margin: -4px;
+  padding: 4px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--button-border) transparent;
 }
 
 /* ---------- Telas estreitas ---------- */
@@ -827,26 +736,13 @@
 }
 @media (max-width: 720px) {
   .application .dates-wizard {
-    --dw-pad-x: 14px;
     gap: 14px;
-    padding: 16px var(--dw-pad-x) 20px;
   }
   .dates-wizard .dw-top {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "title"
-      "mode"
-      "steps";
-  }
-  .dw-title {
-    min-height: 0;
+    justify-content: flex-start;
   }
   .dw-mode {
-    justify-self: start;
     margin: 0 0 0 -10px;
-  }
-  .dates-wizard .dw-title h1 {
-    font-size: 1.25rem;
   }
   /* Botão principal na largura toda e em cima; "Voltar" e a frase de ajuda lado a lado embaixo dele. */
   .dw-actions {
@@ -857,8 +753,8 @@
     width: 100%;
     margin-left: 0;
   }
-  .dw-question {
-    padding: 16px;
+  .dw-questions {
+    gap: 18px;
   }
   .dw-times {
     grid-template-columns: minmax(0, 1fr);
@@ -948,26 +844,29 @@
   }
 }
 
-/* Janelas em que a página rola (celular, zoom alto, janela baixa): a barra do botão principal fica presa embaixo,
+/* Janelas em que a página rola por inteiro (celular, zoom alto): a barra do botão principal fica presa embaixo do quadro aberto,
    para o botão nunca sumir no fim de uma lista longa. Com menos de 480px de altura ela não prende: ocuparia metade da tela. */
-@media (not ((min-width: 720px) and (min-height: 540px))) and (min-height: 480px) {
-  .application .dates-wizard {
-    padding-bottom: 0;
+@media (max-width: 979px), (max-height: 539px) {
+  /* Aqui quem rola é a página: a lista de datas e a de disciplinas mostram tudo, sem uma segunda rolagem dentro delas. */
+  .dw-table-wrap,
+  .dw-body-list .dw-courses {
+    max-height: none;
   }
-  .dw-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 3;
-    margin-inline: calc(var(--dw-pad-x) * -1);
-    padding: 8px var(--dw-pad-x) calc(8px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--line);
-    border-radius: 0 0 var(--dw-radius) var(--dw-radius);
-    /* Opaca, sem desfoque: o painel de trás já é o vidro, e vidro dentro de vidro não existe. */
-    background: var(--surface);
-    box-shadow: 0 -10px 18px -14px rgba(23, 62, 48, 0.2);
-  }
-  /* Quem chega a um campo com o Tab não pode ficar atrás dessa barra: a página rola com folga embaixo. */
-  html:has(.dates-wizard) {
-    scroll-padding-bottom: 120px;
+  @media (min-height: 480px) {
+    /* Só nos passos de lista longa (disciplinas, conferência): num formulário curto, como o de entrar, a barra presa
+       ficava por cima do último campo. */
+    .step-open:has(.dw-table-wrap, .dw-courses) .dw-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 3;
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--line);
+      /* Opaca: o quadro de trás é a folha, e o texto nunca fica sobre a pauta. */
+      background: var(--surface);
+    }
+    /* Quem chega a um campo com o Tab não pode ficar atrás dessa barra: a página rola com folga embaixo. */
+    html:has(.dates-wizard) {
+      scroll-padding-bottom: 120px;
+    }
   }
 }

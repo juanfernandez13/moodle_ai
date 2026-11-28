@@ -56,36 +56,31 @@ export function DateCourseStep({
   return (
     <>
       <div className="dw-body dw-body-list">
-        <h2 className="visually-hidden">Escolher a disciplina</h2>
         <div
           className="dw-choice"
           role="group"
-          aria-labelledby={`${id}-prompt`}
+          aria-label="Qual disciplina?"
           aria-describedby={`${id}-status`}
         >
-          <h3 id={`${id}-prompt`} className="dw-prompt">
-            Qual disciplina?
-          </h3>
-          {courses.length > 8 && (
-            <div className="dw-field dw-search">
-              <label htmlFor={`${id}-search`}>Buscar disciplina</label>
-              <div className="dw-search-box">
-                <Search size={20} aria-hidden="true" />
-                <input
-                  id={`${id}-search`}
-                  className="dw-input"
-                  type="search"
-                  autoComplete="off"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </div>
+          {/* A busca fica sempre à mão, com poucas ou muitas disciplinas: o nome ou o nome breve valem. */}
+          <div className="dw-field dw-search">
+            <label htmlFor={`${id}-search`}>Buscar disciplina</label>
+            <div className="dw-search-box">
+              <Search size={20} aria-hidden="true" />
+              <input
+                id={`${id}-search`}
+                className="dw-input"
+                type="search"
+                autoComplete="off"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
             </div>
-          )}
+          </div>
           {loading ? (
             <p className="dw-wait" role="status">
               <LoaderCircle className="spinner" size={24} aria-hidden="true" />
-              Procurando seus cursos…
+              Procurando suas disciplinas…
             </p>
           ) : courses.length === 0 && loaded ? (
             <p className="dw-empty">Nenhuma disciplina encontrada.</p>

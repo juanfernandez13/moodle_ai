@@ -10,7 +10,6 @@ import {
   ListChecks,
   Upload,
 } from "lucide-react";
-import { Trail } from "../../../components/trail.tsx";
 import type { CourseBuilderModel } from "../hooks/use-course-builder.ts";
 import { ImportFilesPanel } from "./import-files-panel.tsx";
 import { ManualCourseForm } from "./manual-course-form.tsx";
@@ -47,10 +46,7 @@ type Props = Pick<
   | "projects"
   | "proposalTrigger"
   | "portableInput"
-> & {
-  /** The class of the page turn, while this page comes in. */
-  turnClass?: string | undefined;
-};
+>;
 
 // Só três caminhos no alto da tela (abas, como no design system); o JSON abre pelo rodapé e volta pelo "Voltar".
 // O terceiro texto é o rótulo curto, para o celular, onde três abas com o rótulo inteiro não cabem.
@@ -59,13 +55,6 @@ const MODES = [
   ["manual", "Criar manualmente", Hand, "Manual"],
   ["quizzes", "Só quizzes", ListChecks, "Quizzes"],
 ] as const;
-// Sem arquivos não há "Arquivos": criar manualmente começa pelos dados.
-const STEP_NAMES = {
-  files: ["Arquivos", "Revisão", "Baixar"],
-  quizzes: ["Arquivos", "Revisão", "Baixar"],
-  json: ["Arquivos", "Revisão", "Baixar"],
-  manual: ["Dados", "Revisão", "Baixar"],
-} as const;
 
 export function EntryPanel({
   entry,
@@ -97,7 +86,6 @@ export function EntryPanel({
   projects,
   proposalTrigger,
   portableInput,
-  turnClass,
 }: Props) {
   // Colar o texto da matriz: o caminho começa no Importar JSON, mas o texto é lido pela mesma tela e pela mesma IA.
   const [pasting, setPasting] = useState(false);
@@ -146,14 +134,12 @@ export function EntryPanel({
       };
 
   return (
-    <main
-      className={`entry-panel surface-panel${turnClass ? ` ${turnClass}` : ""}`}
-      data-entry={entry}
-    >
+    <div className="entry-panel" data-entry={entry}>
+      {/* O nome da página para quem usa leitor de tela e para o "Ir para o conteúdo": quem vê tem a aba aberta e o título do passo. */}
+      <h1 id="entry-title" className="visually-hidden">
+        {json ? "Importar JSON" : quizzes ? "Criar quizzes" : "Criar disciplina"}
+      </h1>
       <div className="entry-top">
-        <h1 id="entry-title" className="entry-title">
-          {json ? "Importar JSON" : quizzes ? "Criar quizzes" : "Criar disciplina"}
-        </h1>
         {json ? (
           <button
             type="button"
@@ -189,15 +175,6 @@ export function EntryPanel({
             ))}
           </div>
         )}
-        <Trail
-          className="entry-steps"
-          label="Etapas"
-          steps={STEP_NAMES[entry].map((label, index) => ({
-            id: label,
-            label,
-            state: index === 0 ? "current" : "todo",
-          }))}
-        />
         {/* Cursos que este navegador guarda: sem este caminho, um curso salvo não teria como ser reaberto. */}
         {projects.length > 0 && (
           <button
@@ -281,6 +258,6 @@ export function EntryPanel({
           )}
         </div>
       )}
-    </main>
+    </div>
   );
 }

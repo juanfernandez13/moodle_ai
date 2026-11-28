@@ -1,9 +1,9 @@
 "use client";
 import { ArrowLeft, Check, Download } from "lucide-react";
 import { useCalmText } from "../../../components/calm-text.ts";
-import { Trail } from "../../../components/trail.tsx";
 import type { CourseProject } from "../../../project.ts";
 import type { CourseBuilderModel } from "../hooks/use-course-builder.ts";
+import { leaveProject } from "../helpers.ts";
 
 type Props = Pick<
   CourseBuilderModel,
@@ -19,7 +19,7 @@ type Props = Pick<
 >
   & {
     project: CourseProject;
-    /** The course file has been generated: the last step of the trail is the one that is open. */
+    /** The course file has been generated: "Conferir" is then a secondary button (the main one is the download). */
     fileReady: boolean;
   };
 
@@ -40,9 +40,7 @@ export function EditorHeader({
   const failed = saveState.startsWith("Não salvo");
   const calmState = useCalmText(saveState.startsWith("Salvando") ? "" : saveState);
   function back() {
-    setProject(null);
-    setError("");
-    setMessage("Sua disciplina ficou salva em Suas disciplinas.");
+    leaveProject(setProject, setError, setMessage);
   }
   return (
     <header className="editor-heading surface-panel">
@@ -66,29 +64,6 @@ export function EditorHeader({
           )}
         </div>
       </div>
-      {/* O mesmo passo a passo da entrada: aqui é a Revisão, e o primeiro passo volta para ela. */}
-      <Trail
-        className="editor-steps"
-        label="Etapas"
-        steps={[
-          {
-            id: "start",
-            label: project.sources.length > 0 ? "Arquivos" : "Dados",
-            state: "done",
-            onGo: back,
-          },
-          {
-            id: "review",
-            label: "Revisão",
-            state: fileReady ? "done" : "current",
-          },
-          {
-            id: "download",
-            label: "Baixar",
-            state: fileReady ? "current" : "todo",
-          },
-        ]}
-      />
       <div className="editor-tools">
         <button
           type="button"

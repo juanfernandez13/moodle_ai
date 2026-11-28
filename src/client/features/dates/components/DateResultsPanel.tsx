@@ -67,7 +67,6 @@ export function DateResultsPanel({
   return (
     <>
       <div className={waiting ? "dw-body" : "dw-body dw-body-table"}>
-        <h2 className="visually-hidden">Resultado</h2>
         <div role="status" aria-atomic="true">
           {waiting ? (
             <div className="dw-result" data-tone="wait">
@@ -75,7 +74,7 @@ export function DateResultsPanel({
                 <LoaderCircle className="spinner" size={32} />
               </span>
               <div>
-                <p className="dw-big">Aplicando no Moodle…</p>
+                <h2 className="dw-big">Aplicando no Moodle…</h2>
                 <p className="dw-help">Não feche esta página.</p>
               </div>
             </div>
@@ -91,7 +90,7 @@ export function DateResultsPanel({
                 )}
               </span>
               <div>
-                <p className="dw-big">{title}</p>
+                <h2 className="dw-big">{title}</h2>
                 {detail && <p className="dw-help">{detail}</p>}
               </div>
             </div>

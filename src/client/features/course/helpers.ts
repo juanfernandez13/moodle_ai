@@ -122,3 +122,14 @@ export function createExampleProject(): CourseProject {
 export function promptName(): string | null {
   return window.prompt("Nome do preset", "Minha organização");
 }
+
+/** Back to the entry: the course stays saved in "Suas disciplinas". One function for "Alterar" and for the editor's "Voltar". */
+export function leaveProject(
+  setProject: (project: null) => void,
+  setError: (message: string) => void,
+  setMessage: (message: string) => void,
+) {
+  setProject(null);
+  setError("");
+  setMessage("Sua disciplina ficou salva em Suas disciplinas.");
+}

@@ -1,0 +1,306 @@
+/* Passo a passo empilhado (StepStack, src/client/components/step-stack.tsx), o mesmo nas três ferramentas.
+   Números, linhas e o quadro aberto começam à direita da linha vermelha do caderno (o conteúdo já parte de
+   --workspace-start, ver shell.css). Passo feito: uma linha com resumo e "Alterar". Passo aberto: o quadro, com o alto
+   na cor da ferramenta (--tool, globals.css). Próximos: uma linha apagada. Carregado depois de page-turn.css. */
+
+.step-stack {
+  --step-col: 52px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step-stack > li {
+  display: grid;
+  grid-template-columns: var(--step-col) minmax(0, 1fr);
+  min-width: 0;
+}
+.step-num {
+  justify-self: start;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 16px;
+  border: 1.5px solid var(--control-border);
+  border-radius: 50%;
+  background: var(--base);
+  font-weight: var(--w-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.step-stack > li[data-state="current"] > .step-num {
+  background: var(--tool);
+  border-color: var(--tool);
+  color: var(--on-tool);
+}
+.step-stack > li[data-state="done"] > .step-num {
+  border-color: var(--tool);
+  color: var(--tool);
+}
+.step-stack > li[data-state="todo"] > .step-num {
+  color: var(--muted);
+}
+
+/* A linha: passo feito (resumo e Alterar) ou passo que ainda vem. */
+.step-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+.step-line strong {
+  min-width: 120px;
+  font-weight: var(--w-strong);
+}
+.step-line > span:not(.visually-hidden) {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.step-line .step-change {
+  margin-left: auto;
+}
+.step-stack > li[data-state="todo"] .step-line {
+  color: var(--muted);
+}
+.step-stack > li[data-state="todo"] .step-line strong {
+  font-weight: var(--w-medium);
+}
+
+/* "Alterar": o botão pequeno de contorno fino, como os outros botões de apoio. */
+.application .step-change {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ctl-sm);
+  padding: 0 12px;
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: var(--w-medium);
+  white-space: nowrap;
+}
+.application .step-change:hover {
+  border-color: var(--control-border);
+}
+
+/* O quadro aberto. */
+.step-open {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 8px 0 16px;
+  padding: 22px 26px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow:
+    inset 3px 0 0 var(--tool),
+    var(--shadow-card);
+}
+.step-open[hidden] {
+  display: none;
+}
+.step-head {
+  display: grid;
+  gap: 4px;
+}
+.step-title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: var(--w-strong);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.step-hint {
+  margin: 0;
+  color: var(--muted);
+}
+/* O corpo do passo: o que cada tela já tinha. Ele não ganha outro cartão em volta. */
+.step-open > :not(.step-head) {
+  min-width: 0;
+}
+/* Uma tela inteira no lugar do cartão (o editor do curso): sem borda, sem respiro e sem a faixa colorida. */
+.step-open.step-bare {
+  gap: 12px;
+  margin: 4px 0 12px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.step-bare > .editor-layout {
+  flex: none;
+}
+@media (min-width: 720px) {
+  .step-bare > .editor-layout {
+    height: clamp(520px, calc(100dvh - 190px), 1100px);
+    min-height: 0;
+  }
+}
+
+/* Janela de verdade (980px de largura e 540px de altura ou mais): o app tem a altura da janela e a página não rola. O
+   quadro aberto tem a altura do que ele mostra (nunca um cartão esticado e vazio): o que sobra embaixo é o caderno. As
+   linhas dos outros passos têm 56px quando há espaço e encolhem até 38px antes de o quadro precisar rolar por dentro
+   (tabelas, listas de arquivos). Só o editor da disciplina, que é uma tela de colunas, preenche a altura e rola cada
+   coluna por dentro. Abaixo desse tamanho (celular, tablet, janela estreita ou muito baixa) a página rola como qualquer outra: ali a entrada
+   fica empilhada e é alta demais para caber num quadro com rolagem própria. */
+@media screen and (min-width: 980px) and (min-height: 540px) {
+  .workspace-main > .step-page {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .step-page > * {
+    flex: none;
+  }
+  .step-page > .step-stack {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  /* O fator de encolher das linhas é cem mil vezes o do quadro: elas cedem primeiro, o quadro só depois. Com um fator
+     menor o quadro perdia uma fração de pixel junto com as linhas, e isso bastava para nascer uma barra de rolagem nele. */
+  .step-stack > li {
+    flex: 0 100000 56px;
+    min-height: 38px;
+  }
+  .step-stack > li:has(> .step-open:not([hidden])) {
+    flex: 0 1 auto;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .step-stack > li:has(> .step-bare:not([hidden])) {
+    flex: 1 1 0;
+  }
+  /* Com o editor aberto as linhas ficam compactas: a altura vai para o editor. */
+  .step-stack:has(> li > .step-bare:not([hidden])) > li:not(:has(> .step-open:not([hidden]))) {
+    flex-basis: 38px;
+  }
+  /* Com o editor aberto, o terceiro passo (o arquivo pronto) fica com a altura do que ele tem e o editor leva o resto. */
+  .step-stack > li:has(> .step-bare) ~ li:has(> .step-open:not([hidden])) {
+    flex: 0 0 auto;
+    grid-template-rows: auto;
+  }
+  .step-open {
+    min-height: 0;
+    margin: 4px 0 8px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .step-open.step-bare {
+    display: flex;
+    flex-direction: column;
+    margin: 2px 0 8px;
+    overflow: hidden;
+  }
+  .step-bare > .editor-layout {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 280px;
+  }
+  .step-line {
+    min-height: 38px;
+  }
+  .step-stack > li:not(:has(> .step-open:not([hidden]))) > .step-num {
+    align-self: center;
+    margin-top: 0;
+  }
+}
+
+/* Movimento: o passo que abre sobe de leve (quem pede menos movimento fica só com o fade de page-turn.css). */
+@media (prefers-reduced-motion: no-preference) {
+  .step-open.mi-turn-next,
+  .step-open.mi-turn-back {
+    animation-name: step-rise;
+    animation-duration: 260ms;
+  }
+}
+@keyframes step-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 900px) {
+  .step-open {
+    padding: 18px 18px 20px;
+  }
+}
+/* Celular estreito: o quadro aberto ocupa quase a largura toda e o número do passo entra nele, ao lado do título (sem coluna
+   própria). As linhas dos outros passos seguem com o número à esquerda; tudo continua à direita da linha vermelha. */
+@media (max-width: 480px) {
+  .step-stack > li:has(> .step-open:not([hidden])) {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .step-stack > li:has(> .step-open:not([hidden])) > .step-num {
+    position: absolute;
+    top: 20px;
+    left: 14px;
+    z-index: 1;
+    margin: 0;
+  }
+  .step-open:not(.step-bare) .step-head {
+    padding-left: 38px;
+    min-height: 28px;
+  }
+  /* Passo cujo corpo traz o próprio título (Conferir e Enviar em Alunos, o resultado em Datas): o número fica sozinho na
+     primeira linha do quadro e o título começa abaixo dele. Sem isso o número cobria as primeiras letras do título. */
+  .step-open:not(.step-bare):not(:has(> .step-head)) {
+    padding-top: 56px;
+  }
+  .step-stack > li:has(> .step-bare) > .step-num {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .step-stack {
+    --step-col: 40px;
+  }
+  .step-num {
+    width: 28px;
+    height: 28px;
+    margin-top: 18px;
+  }
+  .step-open {
+    padding: 16px 14px 18px;
+  }
+  .step-title {
+    font-size: 1.1875rem;
+  }
+  /* A linha do passo no celular: o nome em cima, o resumo embaixo e "Alterar" à direita. Lado a lado o nome quebrava
+     em duas linhas e o resumo era cortado. */
+  .step-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 10px;
+    min-height: 56px;
+    padding: 6px 0;
+  }
+  .step-line strong {
+    grid-column: 1;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .step-line > span:not(.visually-hidden) {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 0.8125rem;
+  }
+  .step-line .step-change {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-left: 0;
+  }
+}

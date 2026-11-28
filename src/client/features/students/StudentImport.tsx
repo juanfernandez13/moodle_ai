@@ -17,7 +17,6 @@ import type { StudentMapping } from "../../../domain/students/index.ts";
 import { createStudentTemplate } from "./helpers.ts";
 import { ManualStudentEntry } from "./ManualStudentEntry.tsx";
 import { StudentMappingEditor } from "./StudentMapping.tsx";
-import { useStageFocus } from "./hooks/use-stage-focus.ts";
 import type { StudentEntry } from "./StudentModeToggle.tsx";
 
 function PrivacyNote() {
@@ -71,7 +70,6 @@ export function StudentImport({
 }) {
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const heading = useStageFocus(visible, true);
   const showMapping = mappingOpen && matrix.length > 0;
 
   // A file dropped beside the drop area must not make the browser leave the app and lose the list.
@@ -102,9 +100,6 @@ export function StudentImport({
 
   return (
     <section hidden={!visible} className="stu-import">
-      <h2 className="visually-hidden" tabIndex={-1} ref={heading}>
-        Alunos
-      </h2>
       <div
         id="student-panel-file"
         role="tabpanel"

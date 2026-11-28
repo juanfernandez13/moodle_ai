@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle, TriangleAlert } from "lucide-react";
 import { Modal } from "../../../components/modal.tsx";
+import { formatBytes } from "../../../download.ts";
+import { FormatIcon } from "./format-icon.tsx";
 
 type View =
   | { kind: "loading" }
@@ -72,7 +74,14 @@ export function FilePreview({
   }, [file]);
 
   return (
-    <Modal title={file.name} onClose={onClose} returnFocus={returnFocus}>
+    <Modal
+      title={file.name}
+      className="file-window"
+      badge={<FormatIcon name={file.name} />}
+      meta={<span className="file-window-size">{formatBytes(file.size)}</span>}
+      onClose={onClose}
+      returnFocus={returnFocus}
+    >
       <div className="entry-preview" data-kind={view.kind}>
         {view.kind === "loading" && (
           <p className="entry-note" role="status">

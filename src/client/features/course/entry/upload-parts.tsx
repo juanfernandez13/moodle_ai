@@ -17,6 +17,7 @@ import {
 import { formatBytes } from "../../../download.ts";
 import { splitFileName } from "./file-name.ts";
 import { FilePreview } from "./file-preview.tsx";
+import { FormatIcon } from "./format-icon.tsx";
 
 export const ACCEPT = ".docx,.pdf,.txt";
 const EXTENSIONS = ["docx", "pdf", "txt"];
@@ -34,17 +35,6 @@ export const isSupported = (file: File) =>
 export const sameFile = (a: File, b: File) =>
   a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 const isTooBig = (file: File) => file.size > UPLOAD_LIMITS.maxFileBytes;
-
-/** O formato do arquivo num selo pequeno (DOC, PDF ou TXT), com uma cor para cada um. É enfeite: o nome já traz a extensão. */
-function FormatIcon({ name }: { name: string }) {
-  const extension = extensionOf(name);
-  const label = extension === "pdf" ? "PDF" : extension === "txt" ? "TXT" : "DOC";
-  return (
-    <span className="entry-format" data-format={label} aria-hidden="true">
-      {label}
-    </span>
-  );
-}
 
 /** Nome de arquivo numa linha só: o começo encurta com reticências e a extensão continua à vista. O nome inteiro fica no title. */
 function FileName({ name }: { name: string }) {
@@ -240,12 +230,12 @@ export function MatrixRow({
           {file && (
             <button
               type="button"
-              className="entry-btn"
+              className="entry-btn entry-see"
               ref={viewRef}
               aria-label={`Ver ${file.name}`}
               onClick={() => setViewing(true)}
             >
-              <Eye size={18} aria-hidden="true" />
+              <Eye size={14} aria-hidden="true" />
               Ver
             </button>
           )}
@@ -253,15 +243,15 @@ export function MatrixRow({
           <button
             type="button"
             id="upload-choose-matrix"
-            className="entry-btn"
+            className="entry-btn entry-swap"
             ref={chooseRef}
             aria-describedby={hintId}
             onClick={() => inputRef.current?.click()}
           >
             {file ? (
-              <RefreshCw size={18} aria-hidden="true" />
+              <RefreshCw size={14} aria-hidden="true" />
             ) : (
-              <Upload size={18} aria-hidden="true" />
+              <Upload size={14} aria-hidden="true" />
             )}
             {file ? "Trocar" : "Enviar arquivo"}
           </button>
@@ -325,13 +315,13 @@ function FileRow({
       </span>
       <button
         type="button"
-        className="entry-icon-btn"
+        className="entry-btn entry-see"
         ref={viewRef}
         aria-label={`Ver ${file.name}`}
-        title="Ver"
         onClick={() => setViewing(true)}
       >
-        <Eye size={18} aria-hidden="true" />
+        <Eye size={14} aria-hidden="true" />
+        Ver
       </button>
       <button
         type="button"

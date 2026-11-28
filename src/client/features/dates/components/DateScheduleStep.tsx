@@ -36,7 +36,6 @@ export function DateScheduleStep({
   return (
     <>
       <div className="dw-body">
-        <h2 className="visually-hidden">Novas datas</h2>
         <div className="dw-questions">
           {demo && (
             <div className="dw-question" role="group" aria-labelledby={`${id}-units`}>

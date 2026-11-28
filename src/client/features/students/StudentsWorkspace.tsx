@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
-import { PageTurn } from "../../components/page-turn.tsx";
 import { Shell } from "../../components/shell.tsx";
+import { StepStack } from "../../components/step-stack.tsx";
+import type { StackStep } from "../../components/step-stack.tsx";
 import { useStudentsWorkflow } from "./hooks/use-students-workflow.ts";
-import { StudentSteps } from "./StudentSteps.tsx";
+import type { StudentStage } from "./hooks/use-students-workflow.ts";
 import { StudentModeToggle } from "./StudentModeToggle.tsx";
 import type { StudentEntry } from "./StudentModeToggle.tsx";
 import { StudentImport } from "./StudentImport.tsx";
@@ -24,40 +25,45 @@ export function StudentsWorkspace() {
     validation
   } = useStudentsWorkflow();
   const [entry, setEntry] = useState<StudentEntry>("file");
-  const body = useRef<HTMLDivElement>(null);
   // Each step opens at its top, whatever the one before had scrolled to.
   useEffect(() => {
-    body.current?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
   }, [stage]);
   // On a phone the message sits above a long list: bring it into view.
   useEffect(() => {
     if (error) window.scrollTo({ top: 0 });
   }, [error]);
-  return (
-    <Shell active="students">
-      <main className="tool-panel students-panel surface-panel">
-        <div className="stu-head">
-          <h1>Cadastrar alunos</h1>
-          <StudentSteps
-            stage={stage}
-            hasRows={source.rows.length > 0}
-            hasFiles={csv.previews.length > 0}
-            onSelect={setStage}
-          />
+  const rows = source.rows.length;
+  const students = `${rows} ${rows === 1 ? "aluno" : "alunos"}`;
+  const issues = validation.issues.length;
+  // Cada passo feito volta com um clique, se ainda há o que mostrar nele: os de adiante só abrem pelo botão do passo.
+  const reachable: Record<StudentStage, boolean> = {
+    1: true,
+    2: rows > 0,
+    3: csv.previews.length > 0,
+  };
+  const state = (own: StudentStage): StackStep["state"] =>
+    own === stage ? "current" : own < stage ? "done" : "todo";
+  const go = (own: StudentStage) =>
+    own < stage && reachable[own] ? () => setStage(own) : undefined;
+  const steps: StackStep[] = [
+    {
+      id: "sheet",
+      name: "Planilha",
+      state: state(1),
+      title: "Quem são os alunos?",
+      hint: entry === "file" ? "Envie a planilha da turma, em Excel ou CSV." : undefined,
+      summary: source.file ? `${students} · ${source.file.name}` : students,
+      onGo: go(1),
+      // A planilha e o que foi digitado à mão ficam montados enquanto os outros passos estão abertos.
+      keepMounted: true,
+      body: (
+        <>
           <StudentModeToggle
             visible={stage === 1}
             entry={entry}
             onChange={setEntry}
           />
-        </div>
-        {error && (
-          <div className="status-banner error-banner" role="alert">
-            <AlertCircle size={20} aria-hidden="true" />
-            <span className="preserve-text">{error}</span>
-          </div>
-        )}
-        <PageTurn step={stage} className="tool-body stu-body" ref={body}>
           <StudentImport
             visible={stage === 1}
             entry={entry}
@@ -78,29 +84,61 @@ export function StudentsWorkspace() {
             onApplyMapping={source.applyMapping}
             onContinue={() => setStage(2)}
           />
-          {source.rows.length > 0 && stage === 2 && (
-            <StudentReview
-              rows={source.rows}
-              validation={validation}
-              options={csv.options}
-              destinations={csv.destinations}
-              busy={busy}
-              onRowChange={source.changeRow}
-              onOptionsChange={csv.changeOptions}
-              onDestinationsChange={csv.changeDestinations}
-              onPrepare={csv.prepare}
-              onBack={() => setStage(1)}
-            />
-          )}
-          <StudentSend
-            visible={stage === 3}
+        </>
+      ),
+    },
+    {
+      id: "review",
+      name: "Conferir",
+      state: state(2),
+      summary: issues > 0 ? `${students} · ${issues} ${issues === 1 ? "pendência" : "pendências"}` : students,
+      onGo: go(2),
+      // O título e a dica deste passo são do próprio passo (Conferir N alunos, Corrija o que estiver em vermelho).
+      body:
+        rows > 0 && stage === 2 ? (
+          <StudentReview
+            rows={source.rows}
+            validation={validation}
+            options={csv.options}
+            destinations={csv.destinations}
             busy={busy}
-            csv={csv}
-            remote={remote}
-            connection={connection}
-            onBack={() => setStage(2)}
+            onRowChange={source.changeRow}
+            onOptionsChange={csv.changeOptions}
+            onDestinationsChange={csv.changeDestinations}
+            onPrepare={csv.prepare}
+            onBack={() => setStage(1)}
           />
-        </PageTurn>
+        ) : undefined,
+    },
+    {
+      id: "send",
+      name: "Enviar",
+      state: state(3),
+      onGo: go(3),
+      keepMounted: true,
+      body: (
+        <StudentSend
+          visible={stage === 3}
+          busy={busy}
+          csv={csv}
+          remote={remote}
+          connection={connection}
+          onBack={() => setStage(2)}
+        />
+      ),
+    },
+  ];
+  return (
+    <Shell active="students">
+      <main className="step-page tool-panel students-panel">
+        <h1 className="visually-hidden">Cadastrar alunos</h1>
+        {error && (
+          <div className="status-banner error-banner" role="alert">
+            <AlertCircle size={20} aria-hidden="true" />
+            <span className="preserve-text">{error}</span>
+          </div>
+        )}
+        <StepStack label="Etapas do cadastro" steps={steps} />
       </main>
     </Shell>
   );

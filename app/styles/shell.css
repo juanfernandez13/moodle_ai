@@ -1,25 +1,18 @@
-/* Casca do app: cabeçalho em vidro, compacto, e uma área de conteúdo que pode encolher.
-   Carregado depois de globals.css e antes de entry.css, editor.css, tools.css, students.css e dates.css.
+/* Casca do app: cabeçalho de caderno (a coruja e o nome à esquerda, as três ferramentas como abas à direita) e uma
+   área de conteúdo que pode encolher. Carregado depois de globals.css e antes de entry.css, editor.css, tools.css,
+   students.css e dates.css.
 
    Contrato com as telas (entrada, editor, Alunos, Datas):
-   - Telas pensadas para caber na janela: o editor, Alunos e Datas com 720px de largura e 540px de altura
-     ou mais, e a entrada com 1100px de largura e 540px de altura ou mais. Nelas o app ocupa exatamente a
-     altura da janela (100dvh) e a página não rola: cada coluna ou painel rola por dentro. Em qualquer
-     outro tamanho (celular, entrada empilhada, janela baixa) a página rola normalmente, inclusive
-     pelo teclado. Nas telas de altura fixa o Chrome só rola uma coluna pelo teclado depois de um
-     clique nela; shell.tsx (useKeyboardScroll) cobre o caso sem clique e sem foco, então PageDown,
-     Espaço e setas rolam a coluna principal logo que a tela abre. Não há tabindex em
-     .workspace-main: um tabindex faria cada clique focar a região e o teclado deixaria de rolar a
-     coluna clicada.
-   - Vidro: .surface-panel (globals.css) e o cabeçalho (aqui) são vidro fosco sobre o caderno, com
-     fundo opaco quando o navegador não tem desfoque ou a pessoa pede menos transparência.
-   - .workspace-main é uma coluna flex com min-height: 0 e ocupa todo o espaço abaixo do cabeçalho.
-     Os filhos diretos entram nela como itens flex que NÃO encolhem sozinhos (flex-shrink: 0), então
-     nada é cortado em silêncio. Quem quer preencher o resto da altura e rolar por dentro usa
-     flex: 1 1 0 e min-height: 0 (e overflow: auto nas colunas). Se um filho passar da altura nas telas
-     de altura fixa, quem rola é .workspace-main, nunca a janela.
-   - A margem do caderno e o respiro lateral (até 1760px de largura) vêm do padding do cabeçalho e
-     de .workspace-main; os filhos usam 100% da largura que sobra. */
+   - Tudo começa à direita da linha vermelha do caderno ("ninguém escreve na linha vermelha"): a coruja, as abas, os
+     números dos passos e o conteúdo partem de --workspace-start. Largura inteira, sem coluna estreita no meio.
+   - A página rola como qualquer outra: o passo aberto tem a altura do que ele mostra. Só o editor do curso, que é uma
+     tela de colunas, ganha uma altura própria (ver step-stack.css) e rola cada coluna por dentro.
+   - .workspace-main é uma coluna flex com min-height: 0 e ocupa todo o espaço abaixo do cabeçalho. Os filhos diretos
+     entram nela como itens flex que NÃO encolhem sozinhos (flex-shrink: 0), então nada é cortado em silêncio.
+   - Vidro: .surface-panel (globals.css) é vidro fosco sobre o caderno, com fundo opaco quando o navegador não tem
+     desfoque ou a pessoa pede menos transparência.
+   - As abas são links de verdade. A moldura colorida (.tool-tabs-ink) desliza até a aba aberta e a tela entra do lado para
+     onde a aba foi (data-enter em .workspace-main); os dois só se movem com prefers-reduced-motion: no-preference. */
 
 .application {
   --workspace-max: 1760px;
@@ -46,160 +39,150 @@
   min-width: 0;
   min-height: 0;
 }
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px var(--workspace-end) 6px var(--workspace-start);
-}
-.brand {
-  line-height: 1.2;
-}
 
-/* ---------- Vidro no cabeçalho: marca e botões, um pouco mais claros que os painéis ---------- */
-.brand,
-.header-action {
-  background: rgba(255, 255, 255, 0.72);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
-}
-.brand {
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-card);
-}
-.theme-dark .brand,
-.theme-dark .header-action {
-  background: rgba(28, 48, 37, 0.74);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .brand,
-  .header-action,
-  .theme-dark .brand,
-  .theme-dark .header-action {
-    background: var(--surface);
-  }
-}
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .brand,
-  .header-action,
-  .theme-dark .brand,
-  .theme-dark .header-action {
-    background: var(--surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .brand,
-  .theme-dark .brand {
-    border-color: var(--line);
-  }
-}
-/* Botões do cabeçalho: texto de 16px, ícone sempre junto da palavra. A página aberta fica marcada
-   por fundo suave e borda de 1px na cor da ação, não só pela cor do texto. */
-.header-action {
-  min-height: var(--ctl);
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-.header-action svg {
-  width: 16px;
-  height: 16px;
-}
-.header-action[aria-pressed="true"],
-.header-action[aria-current="page"] {
-  background: var(--selected);
-  border-color: var(--action);
-}
-
-/* ---------- Ferramentas num botão só: mostra onde a pessoa está e abre a lista das outras ---------- */
-/* O cabeçalho fica acima dos painéis de vidro (cada painel cria a própria camada), senão a lista abriria por baixo deles. */
+/* ---------- Cabeçalho: a marca à esquerda, as abas sobre a linha de baixo ---------- */
 .topbar {
+  /* Acima dos painéis de vidro (cada painel cria a própria camada). */
   position: relative;
   z-index: 20;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  column-gap: 14px;
+  padding: 14px var(--workspace-end) 0 var(--workspace-start);
+  border-bottom: 1px solid var(--line);
 }
-.header-menu {
-  position: relative;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  line-height: 1;
 }
-.header-menu-button {
-  gap: 6px;
-  padding-right: 10px;
+.brand img {
+  flex: none;
+  width: 56px;
+  height: 56px;
 }
-/* O botão de tema traz as duas opções e a folha de estilos esconde a que não vale: assim ele já nasce certo, sem
-   esperar o app carregar para trocar "Escuro" por "Claro". */
+.brand-name {
+  font-size: 1.625rem;
+  font-weight: var(--w-strong);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.header-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* O botão de tema é pequeno e fica à direita das abas. As duas opções vão no HTML e a folha de estilos mostra só a que
+   vale: assim ele já nasce certo, sem esperar o app carregar para trocar a figura. */
+.header-theme {
+  flex: none;
+  align-self: center;
+  width: var(--ctl);
+  padding: 0;
+  margin-bottom: 6px;
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+}
+.header-theme:hover {
+  border-color: var(--focus);
+}
+.header-theme svg {
+  width: 18px;
+  height: 18px;
+}
 .header-theme-option {
   display: contents;
+}
+.header-theme-word {
+  display: none;
 }
 .theme-dark .header-theme-option[data-to="dark"],
 :root:not(.theme-dark) .header-theme-option[data-to="light"] {
   display: none;
 }
-.header-menu-chevron {
-  color: var(--action);
-  transition: transform 0.15s ease;
-}
-.header-menu-button[aria-expanded="true"] .header-menu-chevron {
-  transform: rotate(180deg);
-}
-/* A lista é opaca (texto nunca sobre o caderno) e abre alinhada à direita do botão. */
-.header-menu-list {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 180px;
-  margin: 0;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow-pop);
-  list-style: none;
-}
-.header-menu-list[hidden] {
-  display: none;
-}
-/* A lista desce uns pixels ao abrir, como as listas de escolha. */
-@media (prefers-reduced-motion: no-preference) {
-  .header-menu-list:not([hidden]) {
-    animation: header-menu-in 0.12s ease-out both;
-  }
-}
-@keyframes header-menu-in {
-  from {
-    opacity: 0;
-    translate: 0 -4px;
-  }
-}
-.header-menu-item {
-  display: flex;
+.header-action {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: max(32px, calc(var(--ctl) - 4px));
-  padding: 0 10px 0 8px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: var(--text);
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--ctl);
   font-size: 0.875rem;
-  font-weight: 400;
-  line-height: 1.2;
-  transition: background-color 0.12s ease;
-}
-.header-menu-item svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--action);
-}
-.header-menu-item:hover {
-  background: var(--support);
-}
-.header-menu-item[aria-current="page"] {
-  background: var(--selected);
-  font-weight: var(--w-medium);
+  white-space: nowrap;
 }
 
+/* ---------- Abas de caderno ---------- */
+.tool-tabs {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.tool-tabs > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--support);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+/* Cada aba leva a cor da sua ferramenta no ícone (data-tool, globals.css). */
+.tool-tabs > a svg {
+  width: 16px;
+  height: 16px;
+  color: var(--tool);
+}
+.tool-tabs > a:hover {
+  color: var(--text);
+}
+/* A aba aberta tem a cor da página e cobre a linha do cabeçalho: a página inteira é a folha dessa aba. */
+.tool-tabs > a[aria-current="page"] {
+  position: relative;
+  top: 1px;
+  background: var(--base);
+  color: var(--text);
+  font-weight: var(--w-strong);
+}
+/* A moldura colorida: laterais finas e o alto na cor da ferramenta, com o mesmo raio da aba. */
+.tool-tabs-ink {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  z-index: 2;
+  height: 100%;
+  border: 1px solid var(--button-border);
+  border-top: 3px solid var(--tool);
+  border-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  pointer-events: none;
+}
+/* A página abre sem esperar o JavaScript: sem a moldura, o alto da aba aberta já leva a cor. */
+.tool-tabs:not(:has(.tool-tabs-ink)) > a[aria-current="page"] {
+  border-top: 3px solid var(--tool);
+}
+
+/* ---------- Conteúdo ---------- */
 .workspace-main {
   /* Contém elementos absolutos (inputs .visually-hidden): sem isso eles escapam da rolagem interna
      e fazem a janela rolar por causa de um campo invisível. */
@@ -208,36 +191,16 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: 2px var(--workspace-end) 12px var(--workspace-start);
+  padding: 20px var(--workspace-end) 40px var(--workspace-start);
   /* Quem recebe foco ou é rolado até aqui não fica colado na borda (o anel de foco não é cortado). */
   scroll-padding-block: 12px;
 }
-/* Especificidade zero: qualquer regra de tela (.entry-panel, .editor-layout...) vence esta. */
+/* Especificidade zero: qualquer regra de tela vence esta. */
 :where(.workspace-main > *) {
   flex-shrink: 0;
 }
 :where(.workspace-main > main, .workspace-main > .status-banner) {
   width: 100%;
-}
-
-/* Telas de altura fixa. O app só prende a altura quando a tela foi desenhada para caber nela. */
-@media screen and (min-width: 720px) and (min-height: 540px) {
-  .application:has(.editor-layout, .tool-panel) {
-    height: 100vh;
-    height: 100dvh;
-  }
-  .application:has(.editor-layout, .tool-panel) .workspace-main {
-    overflow: auto;
-  }
-}
-@media screen and (min-width: 1100px) and (min-height: 540px) {
-  .application:has(.entry-panel) {
-    height: 100vh;
-    height: 100dvh;
-  }
-  .application:has(.entry-panel) .workspace-main {
-    overflow: auto;
-  }
 }
 
 /* Dentro do vidro, tabelas ficam opacas como os campos e os cartões: dados nunca ficam sobre transparência. */
@@ -254,58 +217,122 @@
   backdrop-filter: none;
 }
 
-@media (max-width: 600px) {
-  /* Celular: uma linha só. A marca à esquerda; o botão das ferramentas e o do tema (só o ícone, o nome
-     fica no aria-label) à direita. */
-  .topbar {
-    gap: 8px;
+/* Janela de verdade: o app tem a altura da janela e o conteúdo (a pilha de passos) preenche o que sobra abaixo do cabeçalho. */
+@media screen and (min-width: 980px) and (min-height: 540px) {
+  .application:has(.step-page) {
+    height: 100vh;
+    height: 100dvh;
   }
-  .brand {
-    align-self: center;
-    min-width: 0;
+  .application:has(.step-page) .workspace-main {
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-top: 10px;
+    padding-bottom: 10px;
   }
+}
+
+/* ---------- Movimento ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .tool-tabs-ink {
+    transition:
+      transform 340ms cubic-bezier(0.3, 0.75, 0.25, 1),
+      width 340ms cubic-bezier(0.3, 0.75, 0.25, 1),
+      border-top-color 340ms;
+  }
+  .tool-tabs > a {
+    transition:
+      background-color 200ms,
+      color 200ms;
+  }
+  /* A tela entra do lado para onde a aba foi: da direita ao ir adiante, da esquerda ao voltar. */
+  .workspace-main[data-enter="right"] > * {
+    animation: shell-enter-right 300ms var(--ease-out) both;
+  }
+  .workspace-main[data-enter="left"] > * {
+    animation: shell-enter-left 300ms var(--ease-out) both;
+  }
+}
+@keyframes shell-enter-right {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+@keyframes shell-enter-left {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+/* ---------- Telas estreitas ---------- */
+@media (max-width: 900px) {
+  /* A marca e o tema na primeira linha, as abas inteiras na segunda (rolam de lado se não couberem). */
   .header-actions {
-    display: flex;
-    flex: none;
-    gap: 8px;
-    width: auto;
-  }
-  .header-action {
-    flex-direction: row;
-    gap: 7px;
-    min-height: var(--ctl);
-    padding: 8px 12px;
-    font-size: 0.875rem;
+    display: contents;
   }
   .header-theme {
-    width: max(44px, var(--ctl));
-    padding: 0;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+    margin-bottom: 0;
   }
-  .header-theme-word {
-    display: none;
+  .tool-tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    overflow-x: auto;
+    padding-top: 4px;
+    scrollbar-width: none;
+  }
+  .tool-tabs-ink {
+    top: 5px;
+    height: calc(100% - 4px);
+  }
+}
+@media (max-width: 640px) {
+  /* Do lado direito da linha vermelha também no celular (a margem fica a 40px; o espaço útil é pouco, então o respiro é curto). */
+  .application {
+    --workspace-start: calc(var(--notebook-margin-x) + 10px);
+    --workspace-end: 12px;
+  }
+  .brand img {
+    width: 44px;
+    height: 44px;
+  }
+  .brand-name {
+    font-size: 1.375rem;
+  }
+  .tool-tabs > a {
+    padding: 0 12px;
+    font-size: 0.875rem;
   }
   .workspace-main {
-    padding-bottom: 24px;
+    padding-top: 14px;
+    padding-bottom: 28px;
   }
 }
-/* Celular estreito: a marca encolhe um pouco e o botão das ferramentas fica só com a palavra e a seta,
-   para os três caberem numa linha sem quebrar "Moodle IA". */
-@media (max-width: 420px) {
-  .brand {
-    font-size: 1rem;
-    white-space: nowrap;
-  }
-  .header-menu-button {
-    padding-left: 14px;
-  }
-  .header-menu-button > svg:first-child {
-    display: none;
+@media (max-width: 480px) {
+  .application {
+    --notebook-margin-x: 28px;
   }
 }
-@media (max-width: 380px) {
-  .brand {
-    gap: 7px;
-    padding-right: 10px;
-    font-size: 1rem;
+/* Celular estreito: as três abas dividem a linha por igual (o ícone em cima e o nome embaixo, em até duas linhas), e a terceira
+   não fica escondida atrás de uma rolagem. */
+@media (max-width: 480px) {
+  .tool-tabs {
+    overflow-x: visible;
+  }
+  .tool-tabs > a {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 54px;
+    padding: 4px 3px;
+    font-size: 0.8125rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
   }
 }

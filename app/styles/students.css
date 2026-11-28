@@ -1,59 +1,32 @@
-/* Alunos (/cadastro-lote): três passos, pouco texto, um botão principal por passo. Medidas enxutas: texto de 14px,
-   apoio de 13px, controles com a altura de --ctl (globals.css) e linhas de tabela de 32px.
-   Carregado depois de globals.css, shell.css e tools.css; tudo aqui é escopado em .students-panel (classes stu-*),
-   então Datas e as outras telas não mudam. O painel é vidro (.surface-panel, globals.css); campos, tabelas e
-   cartões dentro dele ficam opacos (var(--surface)) para o texto nunca ficar sobre as linhas do caderno.
+/* Alunos (/cadastro-lote): três passos empilhados (StepStack, step-stack.css), pouco texto, um botão principal por passo.
+   Medidas enxutas: texto de 14px, apoio de 13px, controles com a altura de --ctl (globals.css) e linhas de tabela de 32px.
+   Carregado depois de globals.css, shell.css e tools.css; tudo aqui é escopado em .students-panel (classes stu-*), então Datas
+   e as outras telas não mudam. Campos, tabelas e cartões dentro do quadro aberto ficam opacos (var(--surface) ou
+   --support) para o texto nunca ficar sobre as linhas do caderno.
 
-   Contrato com shell.css e tools.css: com 720px de largura e 540px de altura ou mais o app tem a altura da janela e
-   a página não rola. O painel ocupa a altura que sobra; cada passo é uma coluna flexível em que a tabela (ou o cartão)
-   encolhe e rola por dentro, e o botão principal fica sempre à vista. Em janelas baixas e no celular o painel tem a
-   altura do conteúdo e a página rola na vertical, nunca na horizontal. */
+   A página rola como qualquer outra: cada passo tem a altura do que mostra. A tabela de conferir é a exceção: ela tem uma
+   altura máxima e rola por dentro, com o cabeçalho parado, para a turma inteira (sem páginas) não esticar a tela. Em
+   janelas baixas e no celular o painel de botões do passo de conferir fica preso embaixo. */
 
-/* ---------- Painel e cabeçalho ---------- */
+/* ---------- Painel ---------- */
 .application .students-panel.tool-panel {
   /* Altura de uma linha de tabela: 32px com o mouse, 40px no toque. */
   --row: max(32px, calc(var(--ctl) - 4px));
   gap: 12px;
-  padding: 14px 20px 12px;
+  padding: 0;
   font-size: 0.875rem;
 }
-/* Título e alternância na primeira linha, passos na segunda: a mesma ordem da entrada e de Datas. A primeira linha
-   tem a altura da alternância, para o painel não pular quando ela some (só o passo 1 a mostra). */
-.students-panel .stu-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: minmax(var(--ctl), auto) auto;
-  grid-template-areas:
-    "title modes"
-    "steps steps";
-  align-items: center;
-  gap: 8px 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
-}
-.students-panel .stu-head h1 {
-  grid-area: title;
-  margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.2;
-}
-.students-panel .stu-head .stu-modes {
-  grid-area: modes;
-  justify-self: end;
-}
-.students-panel .stu-head .stu-steps {
-  grid-area: steps;
-}
 
-/* Como informar os alunos: duas opções iguais, a mesma dupla da entrada (arquivo ou à mão): a escolhida é um cartão claro
-   com sombra leve, como nas abas da entrada. */
+/* Como informar os alunos: duas opções iguais, a mesma dupla da entrada (arquivo ou à mão), num controle segmentado: a
+   escolhida leva a cor da ferramenta. */
 .stu-modes {
   display: inline-flex;
   flex: 0 0 auto;
+  justify-self: start;
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--support);
 }
 .stu-modes button {
@@ -63,7 +36,7 @@
   min-height: var(--ctl-sm);
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   font-size: 0.8125rem;
@@ -83,34 +56,34 @@
 }
 /* O peso não muda com a escolha: os botões têm a largura do texto, e um peso diferente faria a dupla tremer. */
 .stu-modes button[aria-selected="true"] {
-  border-color: var(--line);
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(23, 62, 48, 0.08);
-  color: var(--text);
+  border-color: var(--tool);
+  background: var(--tool);
+  color: var(--on-tool);
+}
+.stu-modes button[aria-selected="true"]:hover {
+  color: var(--on-tool);
 }
 
 /* Aviso de erro: legível e sem sumir. */
 .students-panel > .status-banner {
   align-items: center;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   font-size: 0.875rem;
   line-height: 1.45;
 }
 
 /* ---------- Corpo: cada passo é uma coluna que preenche a altura ---------- */
-.students-panel .stu-body {
-  gap: 12px;
-}
-.students-panel .stu-body > .stu-import,
-.students-panel .stu-body > .stu-review,
-.students-panel .stu-body > .stu-send {
+.students-panel .step-open > :is(.stu-import, .stu-review, .stu-send) {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
   gap: 12px;
-  min-height: 0;
+  min-width: 0;
+}
+/* Escondido de verdade (o passo feito segue montado): display: flex acima venceria o atributo hidden. */
+.students-panel .step-open > :is(.stu-import, .stu-review, .stu-send)[hidden] {
+  display: none;
 }
 .students-panel .stu-pane {
   display: flex;
@@ -135,9 +108,11 @@
   gap: 0 16px;
   min-width: 0;
 }
+/* O título do passo de conferir e do de enviar é o próprio h2 do passo, com o desenho do título do StepStack. */
 .stu-stage-head h2 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 1.375rem;
+  letter-spacing: -0.015em;
   line-height: 1.25;
 }
 .stu-stage-head h2:focus {
@@ -171,7 +146,7 @@
   margin: 0;
   padding: 0 10px;
   border: 1px solid color-mix(in srgb, var(--action) 45%, transparent);
-  border-radius: 99px;
+  border-radius: var(--radius-badge);
   background: var(--selected);
   color: var(--text);
   font-size: 0.8125rem;
@@ -197,7 +172,7 @@
 .students-panel .text-button {
   min-height: var(--ctl);
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font-size: 0.875rem;
   font-weight: var(--w-medium);
   line-height: 1.2;
@@ -279,7 +254,7 @@
   min-height: 220px;
   padding: 20px 24px;
   border: 1px dashed var(--control-border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   cursor: pointer;
   text-align: center;
@@ -501,7 +476,7 @@
 .students-panel .stu-table {
   margin: 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   scrollbar-width: thin;
   scrollbar-color: var(--button-border) transparent;
@@ -546,7 +521,7 @@
   min-height: var(--row);
   padding: 4px 10px;
   border: 1px solid var(--control-border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
   font-size: 0.875rem;
@@ -568,14 +543,11 @@
   min-height: 0;
 }
 .stu-review-table > .stu-table {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-height: 0;
-}
-@media (min-width: 720px) and (min-height: 540px) {
-  /* Nunca menos que o cabeçalho e três alunos: daí para baixo quem rola é o corpo do passo. */
-  .stu-review-table {
-    min-height: calc(4 * var(--row) + 8px);
-  }
+  /* A turma inteira cabe numa tabela que rola por dentro: a altura acompanha a janela, nunca menos que o cabeçalho e quatro alunos. */
+  max-height: max(calc(5 * var(--row) + 8px), calc(100dvh - 420px));
+  overflow: auto;
 }
 .stu-review .stu-table table {
   min-width: 640px;
@@ -650,7 +622,7 @@
   padding: 6px;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   list-style: none;
   scrollbar-width: thin;
@@ -667,7 +639,7 @@
   min-height: max(26px, calc(var(--ctl) - 10px));
   padding: 3px 10px;
   border: 1px solid color-mix(in srgb, var(--error) 55%, transparent);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--error);
   font-size: 0.8125rem;
@@ -723,7 +695,7 @@
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--support);
 }
 .stu-pill {
@@ -746,7 +718,7 @@
   min-height: var(--ctl-sm);
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   color: var(--muted);
   font-size: 0.8125rem;
   line-height: 1.2;
@@ -758,10 +730,10 @@
   color: var(--text);
 }
 .stu-pill input:checked + span {
-  border-color: var(--line);
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(23, 62, 48, 0.08);
-  color: var(--text);
+  border-color: var(--tool);
+  background: var(--tool);
+  color: var(--on-tool);
+  font-weight: var(--w-medium);
 }
 .stu-pill input:focus-visible + span {
   outline: 2px solid var(--focus);
@@ -805,7 +777,7 @@
   min-height: var(--ctl-sm);
   padding: 0 4px 0 12px;
   border: 1px solid var(--button-border);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   font-size: 0.8125rem;
   line-height: 1.2;
@@ -824,7 +796,7 @@
   height: calc(var(--ctl-sm) - 8px);
   padding: 0;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -890,7 +862,7 @@
   padding: 18px;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   text-align: center;
   scrollbar-width: thin;
@@ -941,7 +913,7 @@
   gap: 10px;
   padding: 4px 4px 4px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 .stu-files li > span {
   display: flex;
@@ -996,7 +968,7 @@
   margin: 0;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--action) 45%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--selected);
   font-size: 0.875rem;
   font-weight: var(--w-medium);
@@ -1098,7 +1070,7 @@
   margin: 0;
   padding: 0 12px 2px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--surface);
 }
 .stu-details summary {
@@ -1149,7 +1121,7 @@
 .stu-counts li {
   padding: 3px 10px;
   border: 1px solid color-mix(in srgb, var(--action) 45%, transparent);
-  border-radius: 99px;
+  border-radius: var(--radius-badge);
   background: var(--selected);
   font-size: 0.8125rem;
   font-weight: var(--w-medium);
@@ -1164,7 +1136,7 @@
   margin: 0;
   padding: 8px 12px;
   border: 1px solid var(--error);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   font-size: 0.875rem;
   font-weight: var(--w-medium);
@@ -1183,23 +1155,10 @@
   line-height: 1.4;
 }
 
-/* ---------- Altura fixa: a página não rola e cada passo rola por dentro ---------- */
-/* O painel tem a altura do conteúdo, como a entrada e Datas (tools.css: flex 0 1 auto): só encolhe se faltar altura, e
-   então quem rola é o corpo do passo. Sem esticar até o pé da janela não sobra um vazio dentro dele. */
-@media (min-width: 720px) and (min-height: 540px) {
-  .students-panel > .stu-head {
-    flex-shrink: 0;
-  }
-}
-
 /* ---------- Janela baixa (notebook, até 800px de altura): o que cerca a tabela de conferir ocupa o mínimo ----------
    Cada linha a menos em volta da tabela é um aluno a mais à vista. */
-@media (min-width: 720px) and (max-height: 800px) {
-  .application .students-panel.tool-panel {
-    gap: 8px;
-    padding-block: 12px 10px;
-  }
-  .students-panel .stu-body > .stu-review {
+@media (min-width: 980px) and (max-height: 800px) {
+  .students-panel .step-open > .stu-review {
     gap: 8px;
   }
   /* Uma linha de pendências à vista; as outras rolam dentro do quadro. */
@@ -1209,36 +1168,24 @@
 }
 /* Quando a página rola (celular, janela muito baixa), os botões de voltar e preparar ficam presos embaixo, num cartão
    opaco: com a turma inteira na tela, ninguém precisa rolar até o fim para continuar. */
-@media (max-width: 719px), (max-height: 539px) {
+@media (max-width: 979px), (max-height: 539px) {
+  /* Aqui quem rola é a página: a lista de alunos mostra a turma inteira, sem uma segunda rolagem dentro dela. */
+  .stu-review-table > .stu-table {
+    max-height: none;
+  }
   .students-panel .stu-review > .stu-actions {
     position: sticky;
     bottom: 8px;
     z-index: 3;
     padding: 6px 8px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-card);
     background: var(--surface);
     box-shadow: var(--shadow-pop);
   }
 }
-@media (min-width: 900px) {
-  /* Passos 2 e 3 (sem a alternância do passo 1): título e passos na mesma linha. */
-  .students-panel .stu-head:has(> .stu-modes[hidden]) {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto;
-    grid-template-areas: "title steps";
-    gap: 8px 32px;
-  }
-  .students-panel .stu-head:has(> .stu-modes[hidden]) .stu-steps {
-    justify-self: start;
-  }
-}
-
 /* ---------- Telas médias: passo de envio em uma coluna ---------- */
 @media (max-width: 899px) {
-  .application .students-panel.tool-panel {
-    padding: 16px 16px 12px;
-  }
   .stu-send-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
@@ -1250,24 +1197,11 @@
 
 /* ---------- Celular: tudo em uma coluna, tabelas viram cartões, a página rola na vertical ---------- */
 @media (max-width: 640px) {
-  .application .students-panel.tool-panel {
-    padding: 14px 14px 10px;
-  }
-  .students-panel .stu-head {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas:
-      "title"
-      "modes"
-      "steps";
-  }
-  .students-panel .stu-head h1 {
-    font-size: 1.25rem;
-  }
-  .students-panel .stu-head .stu-modes {
-    justify-self: stretch;
+  .stu-stage-head h2 {
+    font-size: 1.1875rem;
   }
   .students-panel .stu-modes {
+    justify-self: stretch;
     display: flex;
     max-width: 100%;
   }
@@ -1433,26 +1367,13 @@
 }
 /* Telas de 360px: os dois nomes da alternância cabem numa linha só, cada um dentro da sua pílula. */
 @media (max-width: 400px) {
-  .students-panel .stu-head h1 {
-    font-size: 1.125rem;
-  }
   .stu-modes button {
     padding-inline: 6px;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     white-space: nowrap;
   }
-}
-@media (max-width: 340px) {
   .stu-modes button svg {
     display: none;
-  }
-}
-
-/* ---------- Telas grandes: mais respiro, mesma estrutura ---------- */
-@media (min-width: 1500px) and (min-height: 860px) {
-  .application .students-panel.tool-panel {
-    gap: 14px;
-    padding: 20px 24px 14px;
   }
 }
 

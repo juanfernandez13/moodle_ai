@@ -44,10 +44,8 @@ type Props = Pick<
 >
   & {
     project: CourseProject;
-    /** The course file has been generated: the last step of the trail is the one that is open. */
+    /** The course file has been generated: the download step is the one that is open. */
     fileReady: boolean;
-    /** The class of the page turn, while this page comes in. */
-    turnClass?: string | undefined;
   };
 
 export function EditorWorkspace({
@@ -81,7 +79,6 @@ export function EditorWorkspace({
   lastCopy,
   showIssue,
   fileReady,
-  turnClass,
 }: Props) {
   const main = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLElement>(null);
@@ -93,11 +90,11 @@ export function EditorWorkspace({
   // A coluna de Pendências só ocupa lugar quando há pendência. A troca espera a pessoa parar de digitar: apagar um
   // título para reescrevê-lo não faz a coluna aparecer e sumir no meio da digitação.
   const clear = useCalmText(issues.length ? "pending" : "clear") === "clear";
-  const layoutClass = ["editor-layout", clear ? "is-clear" : "", turnClass ?? ""]
+  const layoutClass = ["editor-layout", clear ? "is-clear" : ""]
     .filter(Boolean)
     .join(" ");
   return (
-    <main className={layoutClass}>
+    <div className={layoutClass}>
       <EditorHeader
         setProject={setProject}
         setError={setError}
@@ -174,6 +171,6 @@ export function EditorWorkspace({
         </section>
         <ReviewSidebar issues={issues} showIssue={showIssue} />
       </div>
-    </main>
+    </div>
   );
 }

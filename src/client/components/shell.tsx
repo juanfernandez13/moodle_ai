@@ -1,15 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
-import {
-  BookOpen,
-  CalendarDays,
-  ChevronDown,
-  Moon,
-  Sun,
-  Users,
-} from "lucide-react";
+import { BookOpen, CalendarDays, Moon, Sun, Users } from "lucide-react";
 import {
   SYSTEM_DARK,
   THEME_KEY,
@@ -285,82 +278,96 @@ function useFocusRescue() {
 }
 
 type Tool = "course" | "students" | "dates";
+/** As três ferramentas: a rota, o nome da cor (data-tool, globals.css) e o ícone de cada uma. */
 const TOOLS = [
-  ["course", "/", "Disciplina", BookOpen],
-  ["students", "/cadastro-lote", "Alunos", Users],
-  ["dates", "/datas", "Datas", CalendarDays],
+  { id: "course", color: "disciplina", href: "/", label: "Criar disciplina", Icon: BookOpen },
+  { id: "students", color: "alunos", href: "/cadastro-lote", label: "Cadastrar alunos", Icon: Users },
+  { id: "dates", color: "datas", href: "/datas", label: "Ajustar datas", Icon: CalendarDays },
 ] as const;
 
 /**
- * As três ferramentas num botão só: ele mostra onde a pessoa está e abre a lista das outras.
- * É um botão que mostra e esconde uma lista de links (não um "menu" de aplicativo): Tab passa pelos links,
- * Esc fecha e devolve o foco ao botão, e um clique fora ou o foco saindo dali também fecha.
+ * A ferramenta de onde a pessoa veio. Cada rota monta o seu próprio Shell, então o que liga uma aba à outra mora
+ * aqui, fora do componente: a marca colorida começa na aba antiga e desliza até a nova, e a tela entra do lado
+ * para onde a aba foi. Na primeira abertura da página não há de onde vir e nada se move.
  */
-function ToolMenu({ active }: { active: Tool }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const listId = useId();
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !box.current?.contains(event.target))
-        setOpen(false);
+let lastTool: Tool | null = null;
+
+/**
+ * As três ferramentas como abas de caderno. São links de verdade (cada rota funciona sozinha); a moldura colorida
+ * é só um enfeite que desliza até a aba aberta. Sem JavaScript a própria aba aberta já mostra o realce.
+ */
+function ToolTabs({ active, from }: { active: Tool; from: Tool | null }) {
+  const nav = useRef<HTMLElement>(null);
+  const [ink, setInk] = useState<{
+    left: number;
+    width: number;
+    tool: string;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const node = nav.current;
+    if (!node) return;
+    const place = (tool: Tool) => {
+      const tab = node.querySelector<HTMLElement>(`[data-tab="${tool}"]`);
+      return tab
+        ? {
+            left: tab.offsetLeft,
+            width: tab.offsetWidth,
+            tool: tab.dataset.tool ?? "",
+          }
+        : null;
     };
-    const key = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    window.addEventListener("pointerdown", outside);
-    window.addEventListener("keydown", key);
+    const target = place(active);
+    const origin = from && from !== active ? place(from) : null;
+    let timer = 0;
+    // Num celular as abas rolam de lado: a aberta fica à vista.
+    const open = node.querySelector<HTMLElement>('[aria-current="page"]');
+    if (open && node.scrollWidth > node.clientWidth)
+      node.scrollLeft = Math.max(0, open.offsetLeft - 12);
+    if (origin && target) {
+      // Primeiro a marca aparece na aba de onde a pessoa veio; um instante depois ela vai até a nova (a transição corre).
+      setInk(origin);
+      timer = window.setTimeout(() => setInk(target), 50);
+      // Quem veio pelo teclado continua na aba: o link que recebeu o Enter saiu da tela junto com a rota antiga.
+      if (document.activeElement === document.body)
+        node
+          .querySelector<HTMLElement>('[aria-current="page"]')
+          ?.focus({ preventScroll: true });
+    } else if (target) setInk(target);
+    lastTool = active;
+    // A largura das abas muda quando a fonte termina de carregar ou a janela muda de tamanho.
+    const observer = new ResizeObserver(() => {
+      const now = place(active);
+      if (now) setInk(now);
+    });
+    observer.observe(node);
     return () => {
-      window.removeEventListener("pointerdown", outside);
-      window.removeEventListener("keydown", key);
+      window.clearTimeout(timer);
+      observer.disconnect();
     };
-  }, [open]);
-  const current = TOOLS.find(([id]) => id === active) ?? TOOLS[0];
-  const CurrentIcon = current[3];
+  }, [active, from]);
   return (
-    <div
-      className="header-menu"
-      ref={box}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
-    >
-      <button
-        type="button"
-        ref={button}
-        className="header-action header-menu-button"
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => setOpen(!open)}
-      >
-        <CurrentIcon size={20} aria-hidden="true" />
-        {current[2]}
-        <ChevronDown
-          className="header-menu-chevron"
-          size={18}
+    <nav className="tool-tabs" aria-label="Ferramentas" ref={nav}>
+      {TOOLS.map(({ id, color, href, label, Icon }) => (
+        <Link
+          key={id}
+          href={href}
+          data-tool={color}
+          data-tab={id}
+          aria-current={active === id ? "page" : undefined}
+        >
+          <Icon size={16} aria-hidden="true" />
+          {label}
+        </Link>
+      ))}
+      {ink ? (
+        <span
+          className="tool-tabs-ink"
           aria-hidden="true"
+          data-tool={ink.tool}
+          style={{ width: `${ink.width}px`, transform: `translateX(${ink.left}px)` }}
         />
-      </button>
-      <ul id={listId} className="header-menu-list" hidden={!open}>
-        {TOOLS.map(([id, href, label, Icon]) => (
-          <li key={id}>
-            <Link
-              href={href}
-              className="header-menu-item"
-              aria-current={active === id ? "page" : undefined}
-              onClick={() => setOpen(false)}
-            >
-              <Icon size={20} aria-hidden="true" />
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+      ) : null}
+    </nav>
   );
 }
 
@@ -373,6 +380,23 @@ export function Shell({
 }) {
   const [dark, setDark] = useState(false);
   const main = useRef<HTMLDivElement>(null);
+  // De onde a pessoa veio, lido uma vez: decide de que lado a tela entra e de onde a marca da aba parte.
+  const [from] = useState(() => lastTool);
+  const side =
+    from && from !== active
+      ? TOOLS.findIndex((tool) => tool.id === active) <
+        TOOLS.findIndex((tool) => tool.id === from)
+        ? "left"
+        : "right"
+      : undefined;
+  const color = TOOLS.find((tool) => tool.id === active)?.color;
+  // A entrada vale só para o que já está na tela ao chegar: depois dela, o que montar mais tarde (um aviso) não desliza de lado.
+  const [entering, setEntering] = useState(side !== undefined);
+  useEffect(() => {
+    if (!entering) return;
+    const timer = window.setTimeout(() => setEntering(false), 450);
+    return () => window.clearTimeout(timer);
+  }, [entering]);
   useEffect(() => {
     // O sistema pode trocar de claro para escuro a qualquer hora (muitos trocam ao anoitecer), e a escolha pode mudar
     // em outra aba: nos dois casos a tela acompanha.
@@ -397,7 +421,7 @@ export function Shell({
   useRevealFocus();
   useFocusRescue();
   return (
-    <div className="application">
+    <div className="application" data-tool={color}>
       {/* Pular para o conteúdo: aparece só quando o teclado chega nele. O foco vai para o título da página. */}
       <a
         className="skip-link"
@@ -415,16 +439,17 @@ export function Shell({
       <div className="workspace">
         <header className="topbar">
           <Link className="brand" href="/">
-            <img src="/brand-owl-mark.svg" width="34" height="34" alt="" />
-            Moodle IA
+            <img src="/brand-owl-mark.svg" width="56" height="56" alt="" />
+            <span className="brand-name">Moodle IA</span>
           </Link>
-          <nav className="header-actions" aria-label="Menu">
-            <ToolMenu active={active} />
-            {/* O botão diz o que faz: "Escuro" enquanto a tela é clara, "Claro" enquanto é escura ("Tema" parece o assunto de uma aula). */}
+          <div className="header-actions">
+            <ToolTabs active={active} from={from} />
+            {/* Pequeno, à direita das abas. O nome fica no aria-label e no title: "Tema" parece o assunto de uma aula. */}
             <button
               type="button"
               className="header-action header-theme"
               aria-label={dark ? "Mudar para o tema claro" : "Mudar para o tema escuro"}
+              title={dark ? "Mudar para o tema claro" : "Mudar para o tema escuro"}
               onClick={() => {
                 const next = toggleScheme(
                   dark ? "dark" : "light",
@@ -445,9 +470,9 @@ export function Shell({
                 <span className="header-theme-word">Claro</span>
               </span>
             </button>
-          </nav>
+          </div>
         </header>
-        <div className="workspace-main" ref={main}>
+        <div className="workspace-main" ref={main} data-enter={entering ? side : undefined}>
           {/* Destino do link "Ir para o conteúdo" (sem JavaScript o navegador pousa aqui; com JavaScript o foco vai ao título). */}
           <div id="conteudo" className="skip-target" tabIndex={-1} />
           {children}

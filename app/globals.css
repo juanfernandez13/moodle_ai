@@ -131,7 +131,7 @@ main[tabindex="-1"]:focus {
   min-height: var(--ctl);
   padding: 8px 20px;
   border: 1px solid var(--action);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
   font-size: 0.875rem;
@@ -158,7 +158,7 @@ h3,
 p {
   margin-top: 0;
 }
-/* Pesos leves: títulos 600, rótulos e botões 500, texto 400. Nada em 700. */
+/* Pesos: títulos em negrito (700), rótulos e botões médios (520), texto 400. */
 h1 {
   font-size: 1.25rem;
   font-weight: var(--w-strong);
@@ -210,19 +210,33 @@ hr {
   --notebook-margin: rgba(249, 128, 18, 0.3);
   --notebook-margin-x: 72px;
   --notebook-gutter: var(--notebook-margin-x);
-  --control-radius: 9px;
-  --action-radius: 99px;
+  /* Uma escala de cantos só: 12px nos quadros, 8px em botões, campos e itens, 6px nos selos pequenos.
+     Nada de pílula de 99px em botão. */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-badge: 6px;
+  --control-radius: var(--radius-control);
+  --action-radius: var(--radius-control);
+  /* Uma cor por ferramenta (claro e escuro): ícone da aba, número do passo, destaque do quadro aberto e botão principal. */
+  --tool-disciplina: #26764f;
+  --on-tool-disciplina: #fff;
+  --tool-alunos: #2460a7;
+  --on-tool-alunos: #fff;
+  --tool-datas: #a84a09;
+  --on-tool-datas: #fff;
+  --tool: var(--action);
+  --on-tool: var(--on-action);
   /* Escala enxuta: texto de 14px, apoio de 13px e controles de 36px (30px os pequenos, 40px o botão principal da etapa).
      Pesos: 400 no texto, 450 em rótulos e botões, 560 nos títulos. No toque (celular e tablet) os alvos voltam a 44px. */
   --ctl: 36px;
   --ctl-sm: 30px;
   --ctl-lg: 40px;
-  --w-medium: 450;
-  --w-strong: 560;
+  --w-medium: 520;
+  --w-strong: 700;
   /* Contorno de botão: mais suave que o de campo (--control-border), para o botão não pesar. */
   --button-border: #a3bdaf;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --select-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2326764f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --select-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23345347' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --focus: #26764f;
   --error: #a32638;
   --selected: #d5e9dc;
@@ -271,7 +285,13 @@ hr {
   --chrome: var(--surface);
   --notebook-line: #1c3026;
   --notebook-margin: rgba(249, 128, 18, 0.22);
-  --select-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23b6d8be' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --tool-disciplina: #b6d8be;
+  --on-tool-disciplina: #183728;
+  --tool-alunos: #a9cbf7;
+  --on-tool-alunos: #10243d;
+  --tool-datas: #f6bd82;
+  --on-tool-datas: #3a2108;
+  --select-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23c5d9ce' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --focus: #a4dbba;
   --error: #ffbdc6;
   --selected: #365b45;
@@ -283,6 +303,27 @@ hr {
     0 1px 2px rgba(0, 0, 0, 0.24), 0 4px 16px rgba(0, 0, 0, 0.18);
   --shadow-pop: 0 10px 28px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
+}
+/* A ferramenta aberta dá a cor (a aba e o quadro de cada ferramenta levam o mesmo atributo). */
+[data-tool="disciplina"] {
+  --tool: var(--tool-disciplina);
+  --on-tool: var(--on-tool-disciplina);
+}
+[data-tool="alunos"] {
+  --tool: var(--tool-alunos);
+  --on-tool: var(--on-tool-alunos);
+}
+[data-tool="datas"] {
+  --tool: var(--tool-datas);
+  --on-tool: var(--on-tool-datas);
+}
+/* Na tela de uma ferramenta, a cor dela é a cor de ação: botão principal, ícones de ação, foco e o fundo do que está
+   escolhido. (Depois do bloco do tema escuro, para vencer por ordem.) */
+.application[data-tool] {
+  --action: var(--tool);
+  --on-action: var(--on-tool);
+  --focus: var(--tool);
+  --selected: color-mix(in srgb, var(--tool) 16%, var(--surface));
 }
 @media (max-width: 640px) {
   .application {
@@ -357,7 +398,7 @@ hr {
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
   backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
 /* Sem vidro (navegador sem desfoque, pouca transparência ou alto contraste): superfície opaca. */
@@ -373,154 +414,6 @@ hr {
     backdrop-filter: none;
   }
 }
-/* Passos numerados (Trail, src/client/components/trail.tsx): um só desenho para as três ferramentas e o editor.
-   O número fica no centro do círculo (grid, line-height 1, tabulares, peso 500); círculo e ligação com 1px.
-   Passo feito: check no círculo e link para voltar. Passo aberto: círculo cheio. Próximos: só o número, sem link,
-   sem botão desligado e sem fundo. No celular os passos viram colunas iguais, o número em cima e o nome embaixo. */
-.trail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  line-height: 1.25;
-}
-.trail-step {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.trail-step + .trail-step::before {
-  content: "";
-  flex: none;
-  width: 24px;
-  height: 1px;
-  background: var(--line);
-}
-.trail-step[data-state="done"] + .trail-step::before {
-  background: var(--action);
-}
-.trail-step[data-state="done"],
-.trail-step[data-state="current"] {
-  color: var(--text);
-}
-.trail-step[data-state="current"] {
-  font-weight: var(--w-medium);
-}
-.trail-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-/* Só o passo feito é botão: a área de toque tem 44px, sem esticar a fita (a folga sai da margem). */
-button.trail-item {
-  min-height: var(--ctl);
-  margin: -4px 0 -4px -6px;
-  padding: 4px 12px 4px 6px;
-}
-button.trail-item:hover {
-  background: color-mix(in srgb, var(--selected) 70%, transparent);
-}
-button.trail-item:hover .trail-label {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-.trail-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--button-border);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: var(--w-medium);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.trail-step[data-state="done"] .trail-mark {
-  border-color: var(--action);
-  background: var(--selected);
-  color: var(--action);
-}
-.trail-step[data-state="current"] .trail-mark {
-  border-color: var(--action);
-  background: var(--action);
-  color: var(--on-action);
-}
-/* Celular: colunas iguais, o número em cima e o nome embaixo, sem ligação entre os passos. */
-@media (max-width: 719px) {
-  .trail {
-    display: grid;
-    grid-template-columns: repeat(var(--trail-count, 3), minmax(0, 1fr));
-    gap: 8px;
-    text-align: center;
-  }
-  .trail-step {
-    align-items: flex-start;
-    justify-content: center;
-  }
-  .trail-step + .trail-step::before {
-    display: none;
-  }
-  .trail-item {
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 4px;
-    width: 100%;
-    text-align: center;
-  }
-  button.trail-item {
-    margin: 0;
-    padding: 4px 6px;
-  }
-}
-/* Quatro passos (Datas) pedem mais largura: o mesmo desenho em colunas vale até 899px, para a fita não quebrar no meio. */
-@media (max-width: 899px) {
-  .trail-many {
-    display: grid;
-    grid-template-columns: repeat(var(--trail-count, 4), minmax(0, 1fr));
-    gap: 8px;
-    text-align: center;
-  }
-  .trail-many .trail-step {
-    align-items: flex-start;
-    justify-content: center;
-  }
-  .trail-many .trail-step + .trail-step::before {
-    display: none;
-  }
-  .trail-many .trail-item {
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 4px;
-    width: 100%;
-    text-align: center;
-  }
-  .trail-many button.trail-item {
-    margin: 0;
-    padding: 4px 6px;
-  }
-}
 .owl {
   flex-shrink: 0;
   object-fit: contain;
@@ -529,7 +422,7 @@ button.trail-item:hover .trail-label {
   background: var(--support);
   padding: 13px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   margin-bottom: 4px;
 }
 .upload-row {
@@ -601,8 +494,8 @@ button.trail-item:hover .trail-label {
   }
 }
 .primary {
-  background: var(--action);
-  color: var(--on-action);
+  background: var(--tool);
+  color: var(--on-tool);
 }
 .primary:hover:not(:disabled) {
   filter: brightness(0.94);
@@ -629,7 +522,7 @@ button.trail-item:hover .trail-label {
   min-height: var(--ctl);
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--action);
   font-size: 0.875rem;
@@ -651,7 +544,7 @@ button.trail-item:hover .trail-label {
   height: var(--ctl);
   flex-shrink: 0;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   transition:
@@ -760,7 +653,7 @@ button.trail-item:hover .trail-label {
     margin-block: 4px;
     padding: 4px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-card);
     background: var(--surface);
     color: var(--text);
     box-shadow: var(--shadow-pop);
@@ -773,7 +666,7 @@ button.trail-item:hover .trail-label {
     gap: 8px;
     min-height: max(32px, calc(var(--ctl) - 4px));
     padding: 0 10px 0 8px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: transparent;
     cursor: pointer;
   }
@@ -881,7 +774,7 @@ button.trail-item:hover .trail-label {
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-pop);
@@ -904,7 +797,7 @@ button.trail-item:hover .trail-label {
   gap: 8px;
   min-height: max(32px, calc(var(--ctl) - 4px));
   padding: 0 10px 0 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -1099,7 +992,7 @@ button.trail-item:hover .trail-label {
   margin: 0 auto 12px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow-card);
   line-height: 1.4;
   font-size: 0.875rem;
@@ -1142,7 +1035,7 @@ button.trail-item:hover .trail-label {
   font-size: 0.8125rem;
   line-height: 1.5;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 10px 12px;
   background: var(--support);
   margin: 14px 0;
@@ -1201,7 +1094,7 @@ button.trail-item:hover .trail-label {
   padding: 5px 8px;
   min-height: var(--ctl);
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   font-size: 0.875rem;
@@ -1290,7 +1183,7 @@ button.trail-item:hover .trail-label {
   gap: 6px;
   padding: 4px 6px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   transition:
     background-color 0.14s ease,
@@ -1326,7 +1219,7 @@ button.trail-item:hover .trail-label {
   font-size: 0.75rem;
   padding: 3px 6px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: var(--radius-badge);
   line-height: 1;
   font-weight: var(--w-medium);
   background: var(--surface);
@@ -1397,7 +1290,7 @@ button.trail-item:hover .trail-label {
   padding: 18px 14px;
   text-align: center;
   border: 1px dashed var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--support);
   color: var(--muted);
   font-size: 0.875rem;
@@ -1482,7 +1375,7 @@ button.trail-item:hover .trail-label {
 .attachment-selector {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   padding: 14px;
   margin: 16px 0;
 }
@@ -1526,7 +1419,7 @@ button.trail-item:hover .trail-label {
   max-height: 320px;
   object-fit: contain;
   margin: 12px auto;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 .table-scroll {
   overflow: auto;
@@ -1712,7 +1605,7 @@ th {
 .content-preview {
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--support);
 }
 .student-table input {

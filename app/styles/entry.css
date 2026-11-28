@@ -1,170 +1,79 @@
-/* Entrada ("Criar disciplina"): linhas finas, pesos leves, pouco texto.
-     Título e abas ........... [Criar disciplina]                    [Importar arquivos | Criar manualmente]
-     Passos .................. [1 Arquivos — 2 Revisão — 3 Baixar]                    [Seus cursos (N)]
-     Matriz .................. [ícone  Matriz                   Enviar arquivo]     [coruja: "Qual IA vamos usar?"]
-     Tarefas e Quizzes ....... [Tarefas]            [Quizzes]                       [select ou "Cadastrar IA"]
-       (esticam até o rodapé)                                                       [Enviar para análise]
-     Rodapé .................. Importar JSON · Copiar prompt   (sempre embaixo do card)
+/* Entrada ("Criar disciplina"), o corpo do primeiro passo (o quadro aberto é o do StepStack, step-stack.css):
+     Caminhos .................. [Importar arquivos | Criar manualmente | Só quizzes]            [Suas disciplinas (N)]
+     Matriz .................... [ícone  Matriz  DOCX  nome.docx                    Ver  Trocar]    [coruja: "Qual IA vamos usar?"]
+     Tarefas e Quizzes ......... [Tarefas]            [Quizzes]                                     [IA]
+       (áreas de arrastar grandes, com a lista de arquivos)                                          [Enviar para análise]
+     Rodapé .................... Importar JSON · Copiar prompt
    Carregado depois de globals.css e shell.css.
 
-   Linhas: 1px, sempre. Cartões e divisores em --line; campos, botões e áreas de arrastar em --control-border
-   (tracejado de 1px só onde se arrasta arquivo). Nada de 1,5 ou 2px; os 2px ficam só para o anel de foco
-   (globals.css). Pesos: títulos 600, rótulos e botões 500, texto 400. Nada em 700.
+   Linhas: 1px, sempre; os 2px ficam só para o anel de foco (globals.css). Cartões e divisores em --line; campos, botões e
+   áreas de arrastar em --control-border (tracejado de 1px só onde se arrasta arquivo). Cantos: --radius-card nos quadros,
+   --radius-control nos botões, campos e itens, --radius-badge nos selos (globals.css).
 
-   O painel é o vidro de .surface-panel (globals.css). Cartões, campos e áreas de arrastar dentro dele são
-   opacos (--surface): texto e campos nunca ficam sobre transparência. Nunca vidro dentro de vidro.
+   Cartões, campos e áreas de arrastar são opacos (--surface ou --support): texto e campos nunca ficam sobre a pauta.
+   A tela é uma página que rola como qualquer outra: o quadro tem a altura do que mostra.
 
-   Contrato com shell.css: .entry-panel é filho direto de .workspace-main (coluna flex). Com 1100px de largura
-   e 540px de altura ou mais a janela tem a altura da tela: o painel ocupa a altura que sobra (até 960px) e, se
-   faltar altura, só .entry-view rola por dentro (nunca a página). Fora disso é uma coluna só, com a altura do
-   conteúdo, e a página rola como qualquer outra.
-
-   Medidas: tudo parte de variáveis (--ctl de globals.css, --fs...). Texto de 14px, apoio de 13px, controles de 36px;
-   janelas baixas só encolhem os respiros. */
+   Medidas: tudo parte de variáveis (--ctl de globals.css, --fs...). Texto de 14px, apoio de 13px, controles de 36px. */
 
 .application .entry-panel {
   --fs: 0.875rem;
   --fs-sm: 0.8125rem;
   --fs-card: 0.9375rem;
-  /* Título da página: o mesmo tamanho de Alunos e Datas (20px). */
-  --fs-h1: 1.25rem;
   --icon: 30px;
-  --gap: 14px;
-  /* Piso das áreas de arrastar. Quem manda na altura da linha é a caixa da IA: as áreas esticam até ela. */
-  --zone-min: 130px;
+  --gap: 12px;
+  /* Piso das áreas de arrastar: com três arquivos elas crescem; a coluna da IA é estreita. */
+  --zone-min: 176px;
   /* Altura máxima da lista de arquivos de uma área: passando disso, só a lista rola. Cada arquivo ocupa a altura de um
-     controle mais 4px de intervalo, e a lista tem 8px de folga: o piso mostra 3 arquivos inteiros, sem cortar o último;
-     o que passar de 3 rola dentro da lista. Cresce com a altura que sobra na janela. */
-  --list-max: max(calc(3 * var(--ctl) + 16px), calc(100dvh - 560px));
-  /* Largura da coluna da IA; as abas do alto usam a mesma medida. */
-  --entry-ai: clamp(360px, 30vw, 420px);
-  --entry-pad: clamp(16px, 2vw, 28px);
+     controle mais 4px de intervalo, e a lista tem 8px de folga: o piso mostra 3 arquivos inteiros. */
+  --list-max: max(calc(3 * var(--ctl) + 16px), calc(100dvh - 572px));
+  /* Largura da coluna da IA: estreita, só o que cabe a escolha e o botão. */
+  --entry-ai: clamp(248px, 20vw, 290px);
 
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  /* Vidro mais ralo que o dos outros painéis: a pauta do caderno aparece bem por trás do título, dos passos e do
-     rodapé. Os cartões de dentro continuam opacos (--surface), então nenhum campo fica sobre as linhas. */
-  --glass: rgba(255, 255, 255, 0.34);
-  /* A mesma largura do cabeçalho (a marca e os botões ficam alinhados às bordas do card) e, no computador,
-     a altura que sobra. */
   width: 100%;
   margin: 0;
-  /* O mesmo respiro de Alunos e Datas: o título fica no mesmo lugar ao trocar de ferramenta. */
-  padding: 16px var(--entry-pad) 12px;
+  padding: 0;
   font-size: var(--fs);
   font-weight: 400;
   line-height: 1.5;
 }
-
-.theme-dark .application .entry-panel {
-  --glass: rgba(28, 48, 37, 0.4);
-}
-
-/* Altura da tela: o painel ocupa a altura que sobra abaixo do cabeçalho (até 960px, sempre colado no alto). O título e os passos ficam no alto, o rodapé embaixo, e o miolo estica entre os dois: as áreas de
-   arrastar e a caixa da IA crescem com a janela. Se faltar altura, só o miolo rola por dentro. */
 .entry-view {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
-@media screen and (min-width: 1100px) and (min-height: 540px) {
-  .application .entry-panel {
-    flex: 1 1 auto;
-    min-height: 0;
-    max-height: min(100%, 960px);
-  }
-  .entry-view {
-    flex: 1 1 auto;
-    overflow: auto;
-    /* A folga evita que o anel de foco e a sombra dos cartões sejam cortados pela rolagem. */
-    margin: -6px;
-    padding: 6px;
-  }
-  /* O que está aberto no miolo estica até o rodapé. */
-  .entry-board,
-  .entry-json,
-  .entry-manual {
-    flex: 1 1 auto;
-  }
-  .entry-manual {
-    justify-content: center;
-  }
-  .entry-json-card {
-    flex: 1 1 auto;
-  }
-  .entry-json-card textarea {
-    flex: 1 1 auto;
-  }
-}
-/* Janela baixa (notebook): respiros menores; botões e campos continuam com 44px ou mais. */
-@media screen and (min-width: 1100px) and (max-height: 780px) {
-  .application .entry-panel {
-    --gap: 12px;
-    --zone-min: 140px;
-    padding-top: 16px;
-    padding-bottom: 8px;
-  }
-}
-/* Janela muito baixa: tudo mais justo. */
-@media screen and (min-width: 1100px) and (max-height: 640px) {
-  .application .entry-panel {
-    --gap: 10px;
-    --zone-min: 110px;
-    /* Dois arquivos inteiros (4px de intervalo e 8px de folga). */
-    --list-max: calc(2 * var(--ctl) + 12px);
-  }
-}
-/* Tela grande: só mais ar; letra e botões ficam do mesmo tamanho. */
-@media screen and (min-width: 1500px) and (min-height: 900px) {
-  .application .entry-panel {
-    --gap: 18px;
-    --zone-min: 160px;
-    padding-top: 22px;
-    padding-bottom: 14px;
-  }
-}
 
-/* ---------- Alto: título, abas e passos ---------- */
+/* ---------- Alto: os caminhos e "Suas disciplinas" ---------- */
 .entry-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--entry-ai);
-  grid-template-areas:
-    "title action"
-    "steps courses";
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px 24px;
-}
-.entry-title {
-  grid-area: title;
-  margin: 0;
-  font-size: var(--fs-h1);
-  font-weight: var(--w-strong);
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  justify-content: space-between;
+  gap: 8px 24px;
 }
 .entry-modes,
 .entry-back {
-  grid-area: action;
+  flex: none;
 }
 
-/* Abas (Importar arquivos | Criar manualmente | Só quizzes): a escolhida tem fundo suave e linha de 1px na cor da ação,
-   como em Alunos. O verde cheio fica só para o botão principal da etapa. */
+/* Caminhos (Importar arquivos | Criar manualmente | Só quizzes): um controle segmentado; o escolhido leva a cor da
+   ferramenta, como o "Tipo de cadastro" de Alunos. */
 .entry-modes {
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  justify-self: end;
-  width: 100%;
+  width: auto;
   min-width: max-content;
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--support);
 }
-/* A marca da aba escolhida é uma peça só, que desliza de uma aba para a outra: um cartão claro com sombra leve. */
+/* A marca do escolhido é uma peça só, que desliza de um para o outro, na cor da ferramenta. */
 .entry-modes::before {
   content: "";
   position: absolute;
@@ -172,10 +81,9 @@
   bottom: 3px;
   left: 3px;
   width: calc((100% - 10px) / 3);
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(23, 62, 48, 0.08);
+  border: 1px solid var(--tool);
+  border-radius: var(--radius-control);
+  background: var(--tool);
   transition: transform 0.24s var(--ease-out);
 }
 .entry-modes[data-active="manual"]::before {
@@ -193,7 +101,7 @@
   min-height: var(--ctl-sm);
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   font-size: var(--fs-sm);
@@ -205,19 +113,22 @@
 .entry-modes button[aria-selected="true"] {
   font-weight: var(--w-medium);
 }
+.entry-modes button[aria-selected="true"],
+.entry-modes button[aria-selected="true"]:hover {
+  color: var(--on-tool);
+}
 .entry-modes button svg {
   width: 16px;
   height: 16px;
 }
-.entry-modes button:hover,
-.entry-modes button[aria-selected="true"] {
+.entry-modes button:hover {
   color: var(--text);
 }
 /* No celular três abas não cabem com o rótulo inteiro: fica o curto (o outro sai da página, não só da vista). */
 .entry-tab-short {
   display: none;
 }
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .entry-tab-full {
     display: none;
   }
@@ -250,7 +161,7 @@
   min-height: var(--ctl);
   padding: 0 14px;
   border: 1px solid var(--button-border);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs);
@@ -265,14 +176,9 @@
   background: var(--support);
 }
 
-/* Passos: o desenho é o do Trail (globals.css, .trail), o mesmo de Alunos, Datas e do editor; aqui só o lugar na grade. */
-.entry-steps {
-  grid-area: steps;
-}
-/* "Seus cursos": o caminho para reabrir um curso salvo, na mesma linha dos passos, sob as abas. */
+/* "Suas disciplinas": o caminho para reabrir uma disciplina salva, na ponta direita da linha dos caminhos. */
 .entry-courses {
-  grid-area: courses;
-  justify-self: end;
+  margin-left: auto;
 }
 
 /* ---------- Botões e links ---------- */
@@ -285,7 +191,7 @@
   min-height: var(--ctl);
   padding: 0 14px;
   border: 1px solid var(--button-border);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs);
@@ -304,6 +210,13 @@
   border-color: var(--action);
   background: var(--support);
 }
+/* Botão pequeno dos arquivos ("Ver" com o olho, "Trocar"): a altura de um controle pequeno. */
+.entry-see,
+.entry-swap {
+  min-height: var(--ctl-sm);
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+}
 
 /* Botão principal: um por tela, com ícone. */
 .application .entry-panel .entry-send,
@@ -316,7 +229,7 @@
   min-height: var(--ctl-lg, 40px);
   padding: 0 16px;
   border: 1px solid var(--action);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--action);
   color: var(--on-action);
   font-size: var(--fs, 0.875rem);
@@ -356,7 +269,7 @@
   min-height: var(--ctl);
   padding: 0 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--action);
   font-size: var(--fs-sm);
@@ -378,7 +291,7 @@
   margin: 0;
   padding: 8px 2px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-badge);
   background: transparent;
   color: var(--action);
   font: inherit;
@@ -425,7 +338,7 @@
   min-height: var(--ctl);
   padding: 6px 12px;
   border: 1px solid var(--control-border);
-  border-radius: var(--control-radius, 9px);
+  border-radius: var(--radius-control);
   background-color: var(--surface);
   color: var(--text);
   font-size: var(--fs);
@@ -520,7 +433,7 @@
 .entry-manual-card {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: var(--control-radius, 12px);
+  border-radius: var(--radius-control);
   background: var(--surface);
 }
 .entry-icon {
@@ -541,38 +454,35 @@
   line-height: 1.25;
   letter-spacing: -0.005em;
 }
-/* Selo do formato (DOC, PDF, TXT): uma cor para cada um, sempre com a sigla escrita. */
+/* Selo do formato (DOCX, PDF, TXT): ícone e uma cor para cada um (azul, vermelho, neutro), sempre com a sigla escrita. */
 .entry-format {
+  --format: var(--muted);
   flex: none;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
   align-self: center;
-  min-width: 38px;
-  height: 24px;
-  padding: 0 6px;
-  border: 1px solid var(--format, var(--muted));
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--format, var(--muted)) 12%, var(--surface));
-  color: var(--format, var(--muted));
+  gap: 4px;
+  padding: 2px 7px 2px 5px;
+  border-radius: var(--radius-badge);
+  background: color-mix(in srgb, var(--format) 13%, transparent);
+  color: var(--format);
   font-size: 0.6875rem;
   font-weight: var(--w-strong);
-  letter-spacing: 0.04em;
-  line-height: 1;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  white-space: nowrap;
 }
-.entry-format[data-format="DOC"] {
-  --format: #1d5fa8;
+.entry-format[data-format="docx"] {
+  --format: #1f5fae;
 }
-.entry-format[data-format="PDF"] {
-  --format: #b3261e;
+.entry-format[data-format="pdf"] {
+  --format: #bf3528;
 }
-.entry-format[data-format="TXT"] {
-  --format: var(--muted);
+.theme-dark .entry-format[data-format="docx"] {
+  --format: #a3c8f7;
 }
-.theme-dark .entry-format[data-format="DOC"] {
-  --format: #9cc7f5;
-}
-.theme-dark .entry-format[data-format="PDF"] {
-  --format: #f5aaa3;
+.theme-dark .entry-format[data-format="pdf"] {
+  --format: #ffa99e;
 }
 /* Nome numa linha só: o começo encurta com reticências e a extensão continua à vista. */
 .entry-file-name {
@@ -597,7 +507,7 @@
 .entry-file-badge {
   flex: none;
   padding: 2px 10px;
-  border-radius: 99px;
+  border-radius: var(--radius-badge);
   background: var(--selected);
   color: var(--text);
   font-size: var(--fs-sm);
@@ -622,8 +532,13 @@
   min-width: 0;
 }
 .entry-zone-head .entry-icon {
-  width: 36px;
-  height: 36px;
+  width: 26px;
+  height: 26px;
+  background: none;
+}
+.entry-zone-head .entry-icon svg {
+  width: 18px;
+  height: 18px;
 }
 /* "Arraste aqui": o convite de cada área. */
 .entry-zone-empty {
@@ -648,8 +563,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
-  padding: 12px 16px;
+  gap: 6px 12px;
+  min-height: 48px;
+  padding: 6px 12px;
+  background: var(--support);
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease;
@@ -658,7 +575,7 @@
   border-color: var(--action);
 }
 .entry-matrix[data-filled="true"] .entry-icon {
-  background: var(--selected);
+  background: none;
 }
 .entry-matrix-body {
   flex: 1 1 260px;
@@ -715,9 +632,10 @@
   flex-direction: column;
   gap: 10px;
   min-height: var(--zone-min);
-  padding: 14px 16px;
+  padding: 12px 14px;
   border-style: dashed;
-  border-color: var(--control-border);
+  border-color: var(--button-border);
+  background: color-mix(in srgb, var(--support) 55%, transparent);
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease;
@@ -764,7 +682,7 @@
   min-height: var(--ctl);
   padding: 8px 16px;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--support);
   color: var(--action);
   font-size: var(--fs-sm);
@@ -802,10 +720,10 @@
   align-items: center;
   gap: 8px;
   min-height: var(--ctl);
-  padding: 0 0 0 8px;
+  padding: 0 6px 0 10px;
   border: 1px solid var(--line);
-  border-radius: var(--control-radius, 12px);
-  background: var(--support);
+  border-radius: var(--radius-control);
+  background: var(--surface);
   font-size: var(--fs-sm);
   line-height: 1.3;
 }
@@ -819,14 +737,42 @@
   max-width: 45%;
   white-space: nowrap;
 }
-.entry-file .entry-icon-btn + .entry-icon-btn {
-  margin-left: -8px;
+.entry-file .entry-icon-btn {
+  width: var(--ctl-sm);
+  height: var(--ctl-sm);
 }
 .entry-file[data-big] {
   border-color: var(--error);
 }
 .entry-file[data-big] .entry-file-size {
   white-space: normal;
+}
+/* Área estreita (janela média, com a coluna da IA ao lado): o tamanho do arquivo sai e o "Ver" fica só com o olho,
+   para o nome do arquivo continuar legível. */
+.entry-zone {
+  container: entry-zone / inline-size;
+}
+.entry-matrix {
+  container: entry-matrix / inline-size;
+}
+/* O selo já diz o formato: sem a extensão repetida, sobra mais lugar para o nome. */
+@container entry-matrix (max-width: 560px) {
+  .entry-matrix-file .entry-file-size,
+  .entry-matrix-file .entry-file-ext {
+    display: none;
+  }
+}
+@container entry-zone (max-width: 300px) {
+  .entry-file:not([data-big]) .entry-file-size,
+  .entry-file .entry-file-ext {
+    display: none;
+  }
+  .entry-file .entry-see {
+    gap: 0;
+    width: var(--ctl-sm);
+    padding: 0;
+    font-size: 0;
+  }
 }
 
 /* Arrastando: todas as áreas se mostram (tracejado de 1px); a que está sob o arquivo vira alvo, com texto. */
@@ -868,7 +814,7 @@
   max-width: calc(100% - 24px);
   margin: 0;
   padding: 8px 18px;
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--action);
   color: var(--on-action);
   font-size: var(--fs-sm);
@@ -912,7 +858,7 @@
   min-height: 150px;
   padding: 12px 14px;
   border: 1px solid var(--control-border);
-  border-radius: var(--control-radius, 12px);
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs);
@@ -954,12 +900,13 @@
 /* O balão fica sobre o vidro, então é opaco: o texto nunca fica sobre a pauta. */
 .entry-bubble {
   position: relative;
-  flex: 0 1 auto;
+  /* Ocupa o que sobra ao lado da coruja: a borda direita do balão fica alinhada à do cartão da IA. */
+  flex: 1 1 auto;
   min-width: 0;
   margin-bottom: 12px;
   padding: 8px 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   color: var(--text);
   text-align: left;
@@ -999,32 +946,9 @@
   gap: 12px;
   padding: 14px;
 }
-@media screen and (min-width: 1100px) {
-  .entry-board {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .entry-files-col,
-  .entry-ai-col {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: subgrid;
-    grid-row: 1 / span 2;
-    gap: var(--gap);
-  }
-  .entry-paste,
-  .entry-drops[data-solo] {
-    grid-row: 1 / -1;
-  }
-  /* Só a coruja da IA: a de "Criar manualmente" fica no começo do próprio cartão (regra mais abaixo). */
-  .entry-ai-col .entry-owl {
-    align-self: end;
-    /* Os pés chegam à borda do cartão, por cima do intervalo entre as duas linhas. */
-    margin-bottom: calc(-1 * var(--gap));
-  }
-  /* O cartão tem só a altura do que há nele (nunca um branco vazio): embaixo dele fica o caderno. */
-  .entry-ai {
-    align-self: start;
-  }
+@media screen and (min-width: 980px) {
+  /* As duas colunas são independentes: a Matriz tem a altura de uma linha (não estica com o balão da coruja) e, na
+     coluna da IA, a coruja com o balão fica em cima do cartão, que tem só a altura do que há nele. */
   .entry-ai .entry-action {
     margin-top: 0;
   }
@@ -1118,7 +1042,7 @@
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--support);
 }
 .entry-pill {
@@ -1131,7 +1055,7 @@
   min-height: var(--ctl-sm);
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   color: var(--muted);
   font-size: 0.8125rem;
   white-space: nowrap;
@@ -1145,10 +1069,9 @@
   color: var(--text);
 }
 .entry-pill input:checked + span {
-  border-color: var(--line);
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(23, 62, 48, 0.08);
-  color: var(--text);
+  border-color: var(--tool);
+  background: var(--tool);
+  color: var(--on-tool);
   font-weight: var(--w-medium);
 }
 .entry-pill input:focus-visible + span {
@@ -1161,7 +1084,7 @@
   gap: 6px;
   min-height: var(--ctl);
   padding: 0 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--action);
   font-size: var(--fs-sm, 0.9375rem);
   font-weight: var(--w-medium);
@@ -1227,7 +1150,7 @@
 }
 
 /* Janela baixa, e telas em que a caixa da IA fica deitada ou empilhada: a coruja encolhe. */
-@media screen and (max-height: 700px), screen and (max-width: 1099px) {
+@media screen and (max-height: 700px), screen and (max-width: 979px) {
   .entry-owl-art {
     width: 60px;
     height: 66px;
@@ -1237,7 +1160,7 @@
   }
 }
 /* Janela muito baixa: a coruja encolhe mais um pouco para a caixa da IA caber sem rolagem. */
-@media screen and (min-width: 1100px) and (max-height: 600px) {
+@media screen and (min-width: 980px) and (max-height: 600px) {
   .entry-owl-art {
     width: 44px;
     height: 44px;
@@ -1249,37 +1172,130 @@
 }
 
 /* ---------- "Ver" o arquivo (janela) ---------- */
-.modal:has(.entry-preview) {
-  width: min(960px, calc(100vw - 32px));
+/* O alto traz o selo do formato, o nome, o tamanho e o X; o corpo é cinza e o documento (Word e texto) aparece numa folha
+   branca com a proporção de uma A4 (210 por 297). O PDF usa o leitor do navegador, que já traz as próprias folhas. No celular
+   a janela ocupa a tela inteira. */
+.modal.file-window {
+  width: min(980px, calc(100vw - 32px));
+  height: min(94vh, 1240px);
+  height: min(94dvh, 1240px);
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
 }
-.modal:has(.entry-preview) .modal-title h2 {
+.modal.file-window[open] {
+  display: grid;
+  /* A coluna não cresce com o conteúdo: um nome de arquivo comprido encolhe com reticências em vez de alargar a janela
+     (que, com o foco no X, rolava para o lado e cortava o começo do título e do texto no celular). */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.file-window .modal-title {
+  min-width: 0;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.file-window .modal-title h2 {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: var(--w-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.file-window-size {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.file-window .modal-title .icon-button {
+  margin-right: 0;
+}
+.entry-preview {
+  min-width: 0;
+  min-height: 0;
+  padding: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--support);
+}
+/* A folha: branca nos dois temas, como o arquivo. */
 .entry-preview-frame,
 .entry-preview-text {
   display: block;
-  width: 100%;
-  height: min(70vh, 760px);
-  height: min(70dvh, 760px);
-  margin: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius, 12px);
+  width: min(794px, 100%);
+  margin: 0 auto;
+  border: 1px solid #d5ded9;
+  border-radius: var(--radius-badge);
   background: #fff;
+  box-shadow: 0 2px 10px rgba(23, 62, 48, 0.08);
+}
+.entry-preview[data-kind="text"] .entry-preview-text {
+  aspect-ratio: 210 / 297;
+}
+/* O Word aparece num quadro isolado (sem scripts), que não dá a altura do documento: o quadro preenche o corpo e é ele
+   que rola. Um rolador só: o corpo da janela fica quieto. */
+.entry-preview[data-kind="page"] {
+  overflow: hidden;
+}
+.entry-preview[data-kind="page"] .entry-preview-frame {
+  height: 100%;
+}
+/* O PDF ocupa o corpo todo: o leitor do navegador cuida das folhas. */
+.entry-preview[data-kind="pdf"] {
+  padding: 0;
+}
+.entry-preview[data-kind="pdf"] .entry-preview-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 .entry-preview-text {
-  padding: 16px;
-  overflow: auto;
-  color: #173e30;
+  padding: 9% 10%;
+  /* A folha cresce com o texto (a proporção A4 é só o mínimo): rola o corpo da janela, nunca a folha por dentro. */
+  overflow: visible;
+  color: #1d2a24;
   font-family: inherit;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: 0.9375rem;
+  line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.entry-preview-text:focus-visible {
+  outline-offset: -2px;
+}
+@media (max-width: 640px) {
+  .modal.file-window {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .file-window .modal-title {
+    padding: 10px 8px 10px 14px;
+  }
+  .entry-preview {
+    padding: 10px;
+  }
+  /* No celular a folha não fica presa à proporção: o texto corre e a pessoa rola. */
+  .entry-preview[data-kind="page"] .entry-preview-frame {
+    aspect-ratio: auto;
+    height: 100%;
+  }
+  .entry-preview[data-kind="text"] .entry-preview-text {
+    aspect-ratio: auto;
+    min-height: 100%;
+    padding: 22px 18px;
+  }
 }
 
 /* ---------- Importar JSON ---------- */
@@ -1304,7 +1320,7 @@
   margin-top: 6px;
   padding: 12px 14px;
   border: 1px solid var(--control-border);
-  border-radius: var(--control-radius, 12px);
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs-sm);
@@ -1344,10 +1360,7 @@
 
 /* ---------- Telas menores ---------- */
 /* Uma coluna: Matriz, Tarefas e Quizzes lado a lado, e a IA por último, na largura toda. */
-@media (max-width: 1099px) {
-  .entry-top {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
+@media (max-width: 979px) {
   .entry-board {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1355,13 +1368,13 @@
     flex: none;
   }
   .entry-zone {
-    min-height: 200px;
+    min-height: 168px;
   }
   /* A caixa da IA na largura toda: a escolha à esquerda e o botão de enviar à direita. */
   .entry-ai {
     flex-direction: row;
-    align-items: flex-end;
-    gap: 24px;
+    align-items: flex-start;
+    gap: 16px;
   }
   .entry-ai > .entry-field {
     flex: 1 1 50%;
@@ -1377,28 +1390,20 @@
     --gap: 12px;
     --zone-min: 0px;
     --list-max: none;
-    padding: 16px;
   }
   .entry-top {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "title"
-      "action"
-      "steps"
-      "courses";
     gap: 12px;
-  }
-  .entry-title {
-    font-size: 1.25rem;
   }
   .entry-back,
   .entry-modes {
-    justify-self: stretch;
     min-width: 0;
   }
-  /* Os passos viram colunas iguais (o número em cima e a palavra embaixo) em globals.css, no .trail. */
+  /* As três abas ocupam a linha inteira e dividem a largura: nada vaza para o lado. */
+  .entry-modes {
+    flex: 1 1 100%;
+  }
   .entry-courses {
-    justify-self: start;
+    margin-left: 0;
   }
   .entry-modes button {
     padding-inline: 8px;
@@ -1412,8 +1417,16 @@
   .entry-matrix-actions {
     flex: 1 1 100%;
   }
-  .entry-matrix-actions .entry-btn {
-    flex: 1;
+  /* Os botões da Matriz ficam do tamanho do que dizem, à direita (largos, pesavam mais que o nome do arquivo). */
+  .entry-matrix-actions {
+    justify-content: flex-end;
+  }
+  /* Sem arquivo, "Enviar arquivo" fica na linha do título. */
+  .entry-matrix:not([data-filled="true"]) .entry-matrix-body {
+    flex: 1 1 auto;
+  }
+  .entry-matrix:not([data-filled="true"]) .entry-matrix-actions {
+    flex: none;
   }
   .entry-drops {
     grid-template-columns: minmax(0, 1fr);
@@ -1448,9 +1461,6 @@
   }
 }
 @media (max-width: 380px) {
-  .entry-title {
-    font-size: 1.125rem;
-  }
   .entry-modes button svg {
     display: none;
   }

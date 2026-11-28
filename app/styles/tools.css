@@ -1,4 +1,4 @@
-/* Datas (/datas) e Alunos (/cadastro-lote): layout em largura total, sem rolagem da página em notebooks.
+/* Datas (/datas) e Alunos (/cadastro-lote): layout em largura total; a página rola como qualquer outra.
    Carregado depois de globals.css; as regras daqui vencem pela ordem. Tudo é escopado em .tool-panel
    para não tocar editor e entrada, que compartilham field-grid, table-scroll, panel-tabs etc. */
 
@@ -8,7 +8,7 @@
   flex-direction: column;
   gap: 12px;
   width: 100%;
-  padding: 14px 20px 12px;
+  padding: 0;
 }
 .tool-panel > * {
   min-width: 0;
@@ -81,7 +81,7 @@
 }
 .tool-top .steps button {
   border: 1px solid var(--control-border);
-  border-radius: 99px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--muted);
 }
@@ -135,7 +135,7 @@
 .tool-panel .table-scroll {
   margin: 0;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   scroll-padding-top: 44px;
   scrollbar-width: thin;
@@ -235,7 +235,7 @@
   margin: 0;
   padding: 0 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 .date-plan-side .form-details summary {
@@ -497,7 +497,7 @@
   min-height: 0;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--support);
 }
 .review-side .field-grid {
@@ -530,7 +530,7 @@
   scrollbar-color: var(--control-border) transparent;
   max-height: 24vh;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--surface);
 }
 .review-side .review-issues .issue-link {
@@ -623,7 +623,7 @@
   margin: 0;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--support);
 }
 .download-rail > .delivery h2 {
@@ -713,7 +713,7 @@
   margin: 0;
   padding: 0 14px 6px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 .moodle-confirm .confirm-side .form-details summary {
@@ -789,136 +789,8 @@
   font-weight: 400;
 }
 
-/* ---------- Notebook: a página não rola; o corpo do painel rola por dentro ----------
-   Contrato com shell.css: com 720px de largura e 540px de altura ou mais (a mesma condição abaixo) o app
-   tem a altura da janela e .workspace-main é uma coluna flex com a altura que sobra abaixo do cabeçalho.
-   O painel encolhe para caber nela (flex-shrink: 1, min-height: 0) e só o corpo rola. Em janelas mais
-   baixas e no celular o painel mantém a altura natural e a página rola como qualquer outra. */
-@media (min-width: 720px) and (min-height: 540px) {
-  .workspace-main > .tool-panel {
-    flex: 0 1 auto;
-    min-height: 0;
-  }
-  .tool-panel > .tool-top,
-  .tool-panel > .status-banner,
-  .tool-panel > .tool-foot {
-    flex-shrink: 0;
-  }
-  .tool-panel .tool-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    margin: -4px;
-    padding: 4px;
-    overflow: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--control-border) transparent;
-  }
-  /* Prévia de datas: encolhe para caber e a tabela rola dentro dela. */
-  .tool-panel .tool-body > .date-results {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-  .tool-panel .date-results {
-    grid-template-rows: auto minmax(168px, 1fr);
-  }
-  .date-results > .table-scroll {
-    min-height: 168px;
-  }
-  .review-main > .table-scroll {
-    min-height: 120px;
-  }
-  .review-side {
-    overflow: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--control-border) transparent;
-  }
-  .review-side > * {
-    flex-shrink: 0;
-  }
-}
-@media (min-width: 720px) and (max-width: 1099px) and (min-height: 540px) {
-  /* Revisão em coluna única: a tabela ocupa a altura que sobra e as opções ficam numa faixa embaixo. */
-  .tool-panel .tool-body > .review-stage {
-    flex: 1 1 auto;
-    min-height: 0;
-    grid-template-rows: auto minmax(174px, 1fr) auto;
-  }
-  .review-stage > .review-main {
-    height: 100%;
-  }
-  .review-side {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px 20px;
-    overflow: visible;
-  }
-  .review-side > .review-issues,
-  .review-side > .field-grid {
-    grid-column: 1 / -1;
-  }
-  .review-side > .review-issues {
-    max-height: 84px;
-  }
-  .review-side > .check-row {
-    grid-column: 1;
-  }
-  .review-side > .primary {
-    grid-column: 2;
-  }
-}
-@media (min-width: 900px) and (max-width: 1099px) and (min-height: 540px) {
-  /* Mais largura: os dois campos à esquerda, marcação e botão empilhados à direita. */
-  .review-side {
-    align-items: start;
-  }
-  .review-side > .field-grid {
-    grid-column: 1;
-    grid-row: span 2;
-  }
-  .review-side > .check-row,
-  .review-side > .primary {
-    grid-column: 2;
-  }
-}
-@media (min-width: 1100px) and (min-height: 540px) {
-  /* Revisão em duas colunas: encolhe para caber, a tabela rola dentro dela e as opções rolam à parte. */
-  .tool-panel .tool-body > .review-stage {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-  .review-stage > .review-main,
-  .review-stage > .review-side {
-    height: 100%;
-  }
-  /* Com prévia do Moodle: controles e prévia rolam cada um na sua coluna. */
-  .tool-panel .tool-body > .download-stage:has(> .moodle-students-output:not([hidden]) > *) {
-    flex: 1 1 auto;
-    min-height: 0;
-    grid-template-rows: minmax(260px, 1fr);
-  }
-  .download-stage:has(> .moodle-students-output:not([hidden]) > *) > .download-rail,
-  .download-stage:has(> .moodle-students-output:not([hidden]) > *) > .moodle-students-output {
-    align-self: stretch;
-    min-height: 0;
-    margin: -4px;
-    padding: 4px;
-    overflow: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--control-border) transparent;
-  }
-}
-
 /* ---------- Telas estreitas ---------- */
-@media (max-width: 899px) {
-  .application .tool-panel {
-    padding: 14px 16px 12px;
-  }
-}
 @media (max-width: 600px) {
-  .application .tool-panel {
-    padding: 14px 14px 12px;
-  }
   .tool-panel .tool-top {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
@@ -969,7 +841,6 @@
 @media (min-width: 1500px) and (min-height: 860px) {
   .application .tool-panel {
     gap: 16px;
-    padding: 22px 28px 18px;
   }
   .tool-panel .tool-top {
     gap: 10px 24px;

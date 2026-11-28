@@ -40,7 +40,6 @@ export function DateLoginStep({
   if (!moodle.status && !moodle.error && !moodle.busy)
     return (
       <div className="dw-body">
-        <h2 className="visually-hidden">Entrar no Moodle</h2>
         <p className="dw-wait" role="status">
           <LoaderCircle className="spinner" size={24} aria-hidden="true" />
           Verificando…
@@ -55,8 +54,7 @@ export function DateLoginStep({
     return (
       <>
         <div className="dw-body">
-          <h2 className="visually-hidden">Entrar no Moodle</h2>
-          <div className="dw-connected">
+            <div className="dw-connected">
             <span className="dw-seal" aria-hidden="true">
               <Check size={32} strokeWidth={3} />
             </span>
@@ -90,7 +88,6 @@ export function DateLoginStep({
   return (
     <>
       <div className="dw-body">
-        <h2 className="visually-hidden">Entrar no Moodle</h2>
         {expired && <p className="dw-warning">A conexão terminou. Entre de novo.</p>}
         <form
           id={formId}
