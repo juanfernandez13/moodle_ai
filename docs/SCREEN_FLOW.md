@@ -102,6 +102,22 @@ flowchart LR
 
 Nenhuma tela D está implementada na nova demo. Não confundir o calendário de início do curso, que existe em C08, com edição de turmas publicadas. Esse fluxo tem resultado parcial e preservação das demais configurações como requisitos futuros.
 
+## 5. Métricas da turma — planejado
+
+Incluído em 30/11/2026. Só leitura: nada muda no Moodle. Usa o mesmo login de Datas; quem já entrou abre a aba direto em M02. O desenho está no protótipo local (`/prototype`, aba "Ver métricas", dados fictícios); a origem de cada número está em [WEB_SERVICES_METRICAS.md](WEB_SERVICES_METRICAS.md).
+
+```mermaid
+flowchart LR
+    M01["M01 · Entrar no Moodle\nmesmo login de Datas"] -->|"Login aceito"| M02["M02 · Escolher a disciplina\nnúmero, nome breve ou nome"]
+    M02 -->|"Ver métricas"| M03["M03 · Como vai a turma?\nResumo · Alunos · Atividades"]
+    M03 -->|"Clicar num número"| M03
+    M03 -->|"Alterar disciplina"| M02
+    M03 -->|"Baixar planilha"| M04["M04 · Planilha das métricas"]
+    M03 -->|"Sessão vencida"| M01
+```
+
+M03 mostra cinco números (nota média, alunos, sem acessar há mais de X dias, entregas pendentes, atividades concluídas). Cada número leva à lista que o explica: "Sem acessar" abre Alunos filtrado; "Entregas pendentes" abre Atividades. Se uma página do Moodle não puder ser lida, M03 mostra o que leu e diz o que faltou, sem esconder a falha.
+
 ## Inventário estável de telas e estados
 
 Todas as telas de demo abaixo vivem na mesma [URL da prévia](design-proposals/glass-owl-v4/index.html). Os seletores localizam o elemento para QA; fragmentos não abrem automaticamente painéis ocultos e não são rotas da aplicação.
@@ -125,6 +141,10 @@ Todas as telas de demo abaixo vivem na mesma [URL da prévia](design-proposals/g
 | D01 | Planejar datas de turmas | **Futuro:** seleção de turmas e mudanças propostas. | Simular D02; manter formulário em erro. | Não existe na demo. |
 | D02 | Conferir datas | **Futuro:** antes/depois vinculado à revisão do plano. | Ajustar D01 ou confirmar D03. | Não existe na demo. |
 | D03 | Resultado por turma | **Futuro:** aplicado, falhou ou resultado desconhecido por turma. | Conferir estado antes de repetir. | Não existe na demo. |
+| M01 | Entrar no Moodle (métricas) | **Planejado:** mesmo login de Datas; senha não guardada. | Seguir a M02; erro mantém os campos. | Protótipo: `/prototype`, aba Ver métricas, passo 1. |
+| M02 | Escolher a disciplina | **Planejado:** uma disciplina por número, nome breve ou nome. | Ver M03; sem permissão de professor, explicar. | Protótipo: passo 2. |
+| M03 | Como vai a turma? | **Planejado:** números da turma; vistas Resumo, Alunos e Atividades; filtro de dias sem acessar. | Filtrar, ordenar, procurar; Alterar volta a M02. | Protótipo: passo 3, dados fictícios. |
+| M04 | Planilha das métricas | **Planejado:** os mesmos números em CSV. | Baixar e continuar em M03. | Botão "Baixar planilha" no protótipo (sem arquivo). |
 
 ## Pontos de aceite para a navegação
 

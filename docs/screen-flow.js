@@ -19,7 +19,11 @@
     A04: ['Envio ao Moodle', 'moodle', 'Modal que explica a integração futura.', 'Curso escolhido na lista de CSVs.', 'Ler: conectar, simular, conferir e confirmar.', 'A demo não autentica, não simula no servidor e não envia cadastros.', 'Fechar ou Escape retorna ao controle que abriu o modal.'],
     D01: ['Planejar datas de turmas', 'dates', 'Alterar datas de cursos já publicados.', 'Turmas de destino e mudanças propostas.', 'Preparar o plano e simular alterações.', 'Entrada inválida mantém as escolhas para correção.', 'Ajustar o plano invalida qualquer prévia anterior.'],
     D02: ['Conferir antes e depois', 'compare', 'Revisar mudanças antes de aplicá-las.', 'Prévia vinculada à revisão atual do plano.', 'Conferir cada turma e confirmar a prévia atual.', 'Prévia desatualizada exige nova simulação.', 'Ajustar retorna a D01 preservando o plano.'],
-    D03: ['Resultado por turma', 'results', 'Ver aplicado, falhou ou resultado desconhecido por turma.', 'Operação confirmada sobre a prévia atual.', 'Conferir os resultados por turma.', 'Se o resultado for desconhecido, conferir o Moodle antes de repetir.', 'Voltar a D01 com o estado conhecido; evitar repetição cega.']
+    D03: ['Resultado por turma', 'results', 'Ver aplicado, falhou ou resultado desconhecido por turma.', 'Operação confirmada sobre a prévia atual.', 'Conferir os resultados por turma.', 'Se o resultado for desconhecido, conferir o Moodle antes de repetir.', 'Voltar a D01 com o estado conhecido; evitar repetição cega.'],
+    M01: ['Entrar no Moodle', 'login', 'Mesmo login de Datas, com a conta do professor.', 'Endereço do Moodle, usuário e senha (não guardada).', 'Entrar; se já entrou em Datas, a aba abre em M02.', 'Senha errada ou Moodle fora do ar: mensagem e campos mantidos.', 'Sessão vencida volta aqui sem perder a disciplina escolhida.'],
+    M02: ['Escolher a disciplina', 'pick', 'Uma disciplina por vez, pela mesma busca de Datas.', 'Número, nome breve ou nome da disciplina.', 'Escolher e ver as métricas.', 'Sem permissão de professor nela: explicar e manter a busca.', 'Alterar na linha do passo volta aqui.'],
+    M03: ['Como vai a turma?', 'metrics', 'Cinco números e três vistas: Resumo, Alunos, Atividades.', 'Páginas do Moodle lidas com o login do professor.', 'Clicar num número abre a lista certa; filtrar, ordenar, procurar.', 'Página do Moodle diferente do esperado: mostrar o que deu para ler e avisar o resto.', 'Trocar de vista mantém filtros; Alterar disciplina volta a M02.'],
+    M04: ['Baixar planilha', 'export', 'Os mesmos números numa planilha, para guardar ou mandar à coordenação.', 'Métricas lidas em M03.', 'Baixar o arquivo.', 'Nada é enviado ao Moodle.', 'Continua em M03.']
   };
   const n = (id, x, y, status, override = {}) => ({ id, x, y, status, title: base[id][0], kind: base[id][1], summary: base[id][2], input: base[id][3], action: base[id][4], error: base[id][5], back: base[id][6], ...override });
   const e = (from, to, label, kind = '', route = null) => ({ from, to, label, kind, route });
@@ -38,6 +42,11 @@
       summary: 'Cadastro em lote demonstrável com lista fictícia. Interpretar planilhas reais e enviar ao Moodle são futuros.',
       nodes: [n('A01',40,80,'demo'),n('A02',370,80,'demo'),n('A03',700,80,'demo'),n('A04',1030,80,'demo'),n('C01',40,440,'demo',{summary:'A área de curso continua separada do cadastro de alunos.',input:'Modo de curso atual: arquivos, manual ou JSON.',action:'Abrir Alunos no cabeçalho.',error:'Entrar em Alunos não significa abandonar os dados do curso.',back:'Voltar ao curso restaura o modo anterior.'})],
       edges: [e('A01','A02','Usar exemplo'),e('A02','A03','Dados + cursos válidos'),e('A03','A04','Ver envio ao Moodle'),e('A02','A01','Voltar: manter lista','return',[[499,306],[499,354],[169,354],[169,306]]),e('A03','A02','Editar: manter dados','return',[[829,306],[829,394],[628,394],[628,306]]),e('A04','A03','Fechar / Escape','return',[[1159,306],[1159,354],[829,354],[829,306]]),e('C01','A01','Alunos'),e('A01','C01','Voltar ao curso','return')]
+    },
+    metrics: {
+      summary: 'Só leitura: nada muda no Moodle. Protótipo com dados fictícios em /prototype (aba Ver métricas).',
+      nodes: [n('M01',40,110,'planned'),n('M02',430,110,'planned'),n('M03',820,110,'planned'),n('M04',820,440,'planned')],
+      edges: [e('M01','M02','Login aceito'),e('M02','M03','Ver métricas'),e('M03','M04','Baixar planilha'),e('M03','M02','Alterar disciplina','return'),e('M03','M01','Sessão vencida','return',[[880,336],[880,400],[169,400],[169,336]])]
     },
     dates: {
       summary: 'Fluxo futuro para turmas publicadas. É diferente da data inicial do curso mostrada na demo.',
@@ -65,6 +74,10 @@
       moodle: top('Como será o envio') + box('Conectar → simular','Conferir → confirmar') + '<div class="wire-error">Modal explicativo. Sem envio real.</div>',
       dates: top('Planejar datas') + '<div class="wire-input">Escolher turmas</div><div class="wire-input">Nova data inicial</div><span class="wire-action">Simular alterações</span>',
       compare: top('Conferir alterações') + `<div class="wire-columns">${box('Antes','10/03 · Turma A')}${box('Depois','17/03 · Turma A',true)}</div><span class="wire-action">Confirmar prévia</span>`,
+      login: top('Entrar no Moodle') + '<div class="wire-input">Endereço do Moodle</div><div class="wire-input">Usuário · Senha</div><span class="wire-action">Entrar</span>',
+      pick: top('Qual disciplina?') + '<div class="wire-input">Número, nome breve ou nome</div>' + box('Confeitaria Básica','CONF-BAS-2027.1',true) + '<span class="wire-action">Ver métricas</span>',
+      metrics: top('Como vai a turma?') + `<div class="wire-columns">${box('Nota média','6,9 de 10',true)}${box('Sem acessar','6 há 7+ dias')}</div>` + box('Precisam de atenção','Pedro · 22 dias sem entrar · 3 entregas') + '<span class="wire-action">Baixar planilha</span>',
+      export: top('Baixar planilha') + box('metricas-CONF-BAS-2027.1.csv','Alunos, notas, acessos e pendências',true) + '<span class="wire-action">Baixar</span>',
       results: top('Resultado por turma') + box('Turma A · Aplicado') + box('Turma B · Conferir estado','Resultado desconhecido')
     };
     return views[kind] || '';
