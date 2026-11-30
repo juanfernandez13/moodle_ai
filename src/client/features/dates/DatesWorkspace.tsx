@@ -76,6 +76,7 @@ export function DatesWorkspace() {
       return (
         <DateCourseStep
           search={wizard.courseSearch}
+          moodleUrl={wizard.moodle.status?.connectedUrl}
           courseId={wizard.courseId}
           reading={wizard.busy}
           summary={wizard.summary}

@@ -42,6 +42,8 @@ export function DateLoginStep({
       ? moodle.status.connectedUrl
       : undefined,
     setUrl,
+    username,
+    setUsername,
   });
 
   if (!moodle.status && !moodle.error && !moodle.busy)

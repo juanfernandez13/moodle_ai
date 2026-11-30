@@ -412,6 +412,35 @@
     background-color 0.14s ease,
     border-color 0.14s ease;
 }
+/* O cartão escolhe; o ícone à direita, fora do botão, abre a disciplina no Moodle numa aba nova. */
+.dw-course-item {
+  position: relative;
+  display: grid;
+}
+.application .dw-course-item .dw-course {
+  padding-right: 48px;
+}
+.application .dw-course-open {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.application .dw-course-open:hover {
+  background: var(--support);
+  color: var(--action);
+}
+.application .dw-course-open:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 1px;
+}
 .application .dw-course:hover {
   border-color: var(--button-border);
   background: var(--support);

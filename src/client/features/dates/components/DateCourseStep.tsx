@@ -5,18 +5,20 @@ import {
   Check,
   CircleAlert,
   CircleCheck,
+  ExternalLink,
   LoaderCircle,
   Search,
 } from "lucide-react";
 import type { MoodleCourse } from "../../../components/moodle-connection.tsx";
 import type { useCourseSearch } from "../../moodle/hooks/use-course-search.ts";
-import { plural } from "../helpers.ts";
+import { courseLink, plural } from "../helpers.ts";
 import type { CourseSummary } from "../types.ts";
 import { DateBackLink } from "./DateBackLink.tsx";
 
 /** Step 2: one field to find the course by its number or short name; choosing one reads its current dates and says what it found. */
 export function DateCourseStep({
   search,
+  moodleUrl,
   courseId,
   reading,
   summary,
@@ -26,6 +28,7 @@ export function DateCourseStep({
   onContinue,
 }: {
   search: ReturnType<typeof useCourseSearch>;
+  moodleUrl: string | undefined;
   courseId: number;
   reading: boolean;
   summary: CourseSummary | null;
@@ -94,28 +97,42 @@ export function DateCourseStep({
             <div className="dw-courses">
               {results.map((course) => {
                 const selected = course.id === courseId;
+                const link = courseLink(moodleUrl, course.id);
                 return (
-                  <button
-                    key={course.id}
-                    type="button"
-                    className="dw-course"
-                    aria-pressed={selected}
-                    aria-disabled={reading || undefined}
-                    onClick={() => onPick(course)}
-                  >
-                    <span className="dw-mark" aria-hidden="true">
-                      {selected && <Check size={18} strokeWidth={3.4} />}
-                    </span>
-                    <span className="dw-course-text">
-                      <span className="dw-course-title">{course.title}</span>
-                      <small>
-                        {course.shortName && course.shortName !== course.title
-                          ? `${course.shortName} · `
-                          : ""}
-                        Número {course.id}
-                      </small>
-                    </span>
-                  </button>
+                  <div key={course.id} className="dw-course-item">
+                    <button
+                      type="button"
+                      className="dw-course"
+                      aria-pressed={selected}
+                      aria-disabled={reading || undefined}
+                      onClick={() => onPick(course)}
+                    >
+                      <span className="dw-mark" aria-hidden="true">
+                        {selected && <Check size={18} strokeWidth={3.4} />}
+                      </span>
+                      <span className="dw-course-text">
+                        <span className="dw-course-title">{course.title}</span>
+                        <small>
+                          {course.shortName && course.shortName !== course.title
+                            ? `${course.shortName} · `
+                            : ""}
+                          Número {course.id}
+                        </small>
+                      </span>
+                    </button>
+                    {link && (
+                      <a
+                        className="dw-course-open"
+                        href={link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Abrir ${course.title} no Moodle`}
+                        title="Abrir no Moodle"
+                      >
+                        <ExternalLink size={18} aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
                 );
               })}
             </div>

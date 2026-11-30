@@ -25,6 +25,8 @@ export function MoodleConnection({
       ? moodle.status.connectedUrl
       : undefined,
     setUrl,
+    username,
+    setUsername,
   });
 
   return (

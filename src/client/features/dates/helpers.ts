@@ -285,3 +285,20 @@ export function friendlyMessage(text: string): string {
     .map((line) => PLAIN[line.trim()] ?? line)
     .join("\n");
 }
+
+/**
+ * A página da disciplina no Moodle em que a pessoa entrou. Abre numa aba nova com a entrada que o navegador já tem
+ * nesse Moodle: a entrada feita aqui fica no servidor desta aplicação e não pode ser passada ao navegador.
+ */
+export function courseLink(moodleUrl: string | undefined, courseId: number): string | null {
+  if (!moodleUrl || !Number.isSafeInteger(courseId) || courseId <= 0) return null;
+  try {
+    const base = new URL(moodleUrl.endsWith("/") ? moodleUrl : `${moodleUrl}/`);
+    if (base.protocol !== "https:" && base.protocol !== "http:") return null;
+    const page = new URL("course/view.php", base);
+    page.searchParams.set("id", String(courseId));
+    return page.href;
+  } catch {
+    return null;
+  }
+}

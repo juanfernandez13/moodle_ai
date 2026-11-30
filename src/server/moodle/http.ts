@@ -59,7 +59,8 @@ export class MoodleHttp {
   constructor(base: string, options: HttpOptions = {}) {
     this.base = canonicalMoodleUrl(base);
     this.options = options;
-    this.timeoutMs = options.timeoutMs ?? 15_000;
+    // Moodles de escola costumam ser lentos: 60 s por pedido. A rota tem até 300 s (maxDuration).
+    this.timeoutMs = options.timeoutMs ?? 60_000;
     this.maximumBytes = options.maximumBytes ?? 4 * 1024 * 1024;
   }
   url(path: string): URL {
