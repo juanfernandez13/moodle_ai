@@ -140,13 +140,14 @@ function response(value: unknown, status = 200, cookie?: string): Response {
   if (cookie) headers.set("set-cookie", cookie);
   return new Response(JSON.stringify(value), { status, headers });
 }
+/** seconds > 0 = browser-session cookie (no Max-Age/Expires, gone when the browser closes; server-side expiry is the sealed state `exp` and the session TTL). seconds <= 0 = clear it. */
 function setCookie(
   request: Request,
   name: string,
   value: string,
   seconds: number,
 ): string {
-  return `${name}=${value}; Path=/api/moodle; HttpOnly; SameSite=Strict; Max-Age=${seconds}${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`;
+  return `${name}=${value}; Path=/api/moodle; HttpOnly; SameSite=Strict${seconds > 0 ? "" : "; Max-Age=0"}${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`;
 }
 function cookie(
   request: Request,

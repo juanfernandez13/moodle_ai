@@ -78,10 +78,15 @@ export function isPublicAddress(address: string): boolean {
   );
 }
 
+/** The local lab address is only exempt from the policy outside production. */
+function labExempt(url: URL): boolean {
+  return process.env.NODE_ENV !== "production" && url.origin === "http://localhost:3211";
+}
+
 function checkHost(url: URL): void {
   const host = hostname(url),
     domain = host.replace(/\.+$/, "");
-  if (url.origin === "http://localhost:3211") return;
+  if (labExempt(url)) return;
   if (
     isIP(host)
       ? !isPublicAddress(host)
@@ -131,7 +136,7 @@ export async function resolveDestination(
   resolver: Resolver = systemResolver,
 ): Promise<Address> {
   checkHost(url);
-  if (url.origin === "http://localhost:3211")
+  if (labExempt(url))
     return { address: "127.0.0.1", family: 4 };
   const host = hostname(url);
   const records = isIP(host)
