@@ -179,7 +179,9 @@ export function useDatePlanner() {
         plan: calculated.plan,
         // Only what changes the teacher's dates is shown; activities that take no dates are not worth a line.
         notices: parsed.issues
-          .filter((issue) => issue.code === "forum_own_dates_off" || issue.code === "preserved_cutoff")
+          .filter((issue) =>
+            ["forum_own_dates_off", "preserved_cutoff", "moved_grading_date"].includes(issue.code),
+          )
           .map((issue) => issue.message),
       };
       currentPreview.current = next;

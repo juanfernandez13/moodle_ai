@@ -1,6 +1,15 @@
 "use client";
 import { useId } from "react";
-import { RichEditor } from "../../../components/content.tsx";
+import {
+  RichEditor,
+  RichTextHint,
+} from "../../../components/content.tsx";
+import {
+  blocksFromPlain,
+  hasRichBlocks,
+  plainFromBlocks,
+  shownPlain,
+} from "../../../content-sync.ts";
 import { PanelTabs, tabPanelProps } from "../../../components/panel-tabs.tsx";
 import type { CourseProject } from "../../../project.ts";
 import { richBlockFocus } from "../../../navigation.ts";
@@ -10,15 +19,14 @@ import type { CourseBuilderModel } from "../hooks/use-course-builder.ts";
 type Props = Pick<
   CourseBuilderModel,
   "coursePane" | "setCoursePane" | "commands" | "issueFocus"
->
-  & { project: CourseProject; };
+> & { project: CourseProject };
 
 export function CourseMetadataPanel({
   coursePane,
   setCoursePane,
   project,
   commands,
-  issueFocus
+  issueFocus,
 }: Props) {
   const tabs = useId();
   return (
@@ -82,7 +90,11 @@ export function CourseMetadataPanel({
           <span>Apresentação</span>
           <textarea
             data-field="metadata.summary"
-            value={project.draft.metadata.summary}
+            value={shownPlain(
+              project.draft.metadata.summary,
+              project.draft.metadata.summaryBlocks,
+            )}
+            readOnly={hasRichBlocks(project.draft.metadata.summaryBlocks)}
             onChange={(event) =>
               commands([
                 {
@@ -90,12 +102,17 @@ export function CourseMetadataPanel({
                   metadata: {
                     ...project.draft.metadata,
                     summary: event.target.value,
+                    summaryBlocks: blocksFromPlain(
+                      event.target.value,
+                      project.draft.metadata.summaryBlocks,
+                    ),
                   },
                 },
               ])
             }
           />
         </label>
+        <RichTextHint blocks={project.draft.metadata.summaryBlocks} />
         <RichEditor
           key={`metadata-summary-${issueFocus?.request ?? 0}`}
           label="Apresentação"
@@ -114,6 +131,10 @@ export function CourseMetadataPanel({
                 metadata: {
                   ...project.draft.metadata,
                   summaryBlocks: blocks,
+                  summary: plainFromBlocks(
+                    blocks,
+                    project.draft.metadata.summary,
+                  ),
                 },
               },
             ])
@@ -133,9 +154,7 @@ export function CourseMetadataPanel({
                     type: "set_metadata",
                     metadata: {
                       ...project.draft.metadata,
-                      organization: event.target.value as
-                        | "topics"
-                        | "weeks",
+                      organization: event.target.value as "topics" | "weeks",
                     },
                   },
                 ])
@@ -183,8 +202,7 @@ export function CourseMetadataPanel({
               value={project.draft.metadata.semester ?? ""}
               onChange={(event) => {
                 const metadata = { ...project.draft.metadata };
-                if (event.target.value)
-                  metadata.semester = event.target.value;
+                if (event.target.value) metadata.semester = event.target.value;
                 else delete metadata.semester;
                 commands([{ type: "set_metadata", metadata }]);
               }}
@@ -197,8 +215,7 @@ export function CourseMetadataPanel({
               value={project.draft.metadata.className ?? ""}
               onChange={(event) => {
                 const metadata = { ...project.draft.metadata };
-                if (event.target.value)
-                  metadata.className = event.target.value;
+                if (event.target.value) metadata.className = event.target.value;
                 else delete metadata.className;
                 commands([{ type: "set_metadata", metadata }]);
               }}
@@ -220,7 +237,7 @@ export function CourseMetadataPanel({
                 data-field={`metadata.teacher.${key}`}
                 value={
                   project.draft.metadata.teacher?.[
-                  key as "name" | "email" | "qualification"
+                    key as "name" | "email" | "qualification"
                   ] ?? ""
                 }
                 onChange={(event) => {
@@ -229,17 +246,11 @@ export function CourseMetadataPanel({
                     ...project.draft.metadata.teacher,
                   };
                   if (event.target.value || key === "name")
-                    teacher[
-                      key as "name" | "email" | "qualification"
-                    ] = event.target.value;
-                  else
-                    delete teacher[key as "email" | "qualification"];
+                    teacher[key as "name" | "email" | "qualification"] =
+                      event.target.value;
+                  else delete teacher[key as "email" | "qualification"];
                   const metadata = { ...project.draft.metadata };
-                  if (
-                    teacher.name ||
-                    teacher.email ||
-                    teacher.qualification
-                  )
+                  if (teacher.name || teacher.email || teacher.qualification)
                     metadata.teacher = teacher;
                   else delete metadata.teacher;
                   commands([{ type: "set_metadata", metadata }]);
@@ -250,9 +261,8 @@ export function CourseMetadataPanel({
         </div>
       </div>
       <div className="notice">
-        As unidades e atividades ficam na estrutura ao lado. Nenhuma
-        avaliação ou regra institucional é acrescentada
-        automaticamente.
+        As unidades e atividades ficam na estrutura ao lado. Nenhuma avaliação
+        ou regra institucional é acrescentada automaticamente.
       </div>
     </>
   );

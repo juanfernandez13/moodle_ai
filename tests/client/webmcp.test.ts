@@ -235,3 +235,40 @@ test("tools say which ones only read and answer mistakes as values the agent can
     await drain();
   });
 });
+
+test("WebMCP description edits keep the blocks the export reads in sync, or are refused", () => {
+  const project = projectFixture();
+  const activity = project.draft.sections[0]!.activities[0]!;
+  const edit = () =>
+    buildProposal(project, {
+      expectedRevision: project.draft.revision,
+      changes: [{ activityId: activity.id, description: "A\n\nB" }],
+    });
+  const applied = () => {
+    const result = applyCommands(
+      project.draft,
+      project.draft.revision,
+      edit().commands,
+    );
+    assert.equal(result.ok, true);
+    return result.ok
+      ? result.draft.sections[0]!.activities[0]!
+      : (undefined as never);
+  };
+  // Sem blocos: só o texto simples muda.
+  assert.equal(applied().description, "A\n\nB");
+  assert.equal(applied().descriptionBlocks, undefined);
+  // Só texto: os blocos acompanham, um por parágrafo.
+  activity.descriptionBlocks = [{ id: "t1", kind: "text", text: "velho" }];
+  assert.deepEqual(
+    applied().descriptionBlocks?.map((block) => block.kind === "text" && block.text),
+    ["A", "B"],
+  );
+  assert.equal(applied().descriptionBlocks?.[0]?.id, "t1");
+  // Com imagem: recusa em vez de divergir.
+  activity.descriptionBlocks = [
+    { id: "t1", kind: "text", text: "velho" },
+    { id: "img", kind: "image", attachmentId: "a1", alt: "" },
+  ];
+  assert.throws(edit, /rich_description/);
+});

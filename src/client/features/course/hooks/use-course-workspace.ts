@@ -9,6 +9,7 @@ import { withDraft } from "../../../provenance.ts";
 import { registerBuilderTools } from "../../../webmcp.ts";
 import type { CourseProposal } from "../../../webmcp.ts";
 import { workspaceSession } from "../workspace-session.ts";
+import { queuedSaveState } from "../save-status.ts";
 
 type Options = {
   setError: (message: string) => void;
@@ -67,11 +68,19 @@ export function useCourseWorkspace({ setError, setAgentProposal }: Options) {
     if (!project || !storageReady || !store.current) return;
     const snapshot = structuredClone(project);
     const workspaceId = projectIdentity(snapshot);
-    setSaveState("Salvando neste navegador…");
+    setSaveState(queuedSaveState(blocked.current.has(workspaceId)));
     saveQueue.current = saveQueue.current
       .catch(() => { })
       .then(async () => {
-        if (blocked.current.has(workspaceId)) return;
+        if (blocked.current.has(workspaceId)) {
+          // Um salvamento anterior da fila pode ter bloqueado o curso depois do aviso acima.
+          if (
+            projectRef.current &&
+            projectIdentity(projectRef.current) === workspaceId
+          )
+            setSaveState(queuedSaveState(true));
+          return;
+        }
         try {
           await store.current!.save(
             snapshot,

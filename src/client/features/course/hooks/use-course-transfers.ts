@@ -1,6 +1,5 @@
 "use client";
 import { useRef, useState } from "react";
-import type { ValidationIssue } from "../../../../domain/course/index.ts";
 import {
   PROJECT_FILE_LIMITS,
   newId,
@@ -17,7 +16,7 @@ import { issueLines } from "../helpers.ts";
 
 type Options = Pick<
   CourseWorkspace,
-  "project"
+  | "project"
   | "projects"
   | "projectRef"
   | "setProject"
@@ -25,14 +24,13 @@ type Options = Pick<
   | "setValidatedRevision"
   | "setLastCopy"
   | "setArtifact"
->
-  & {
-    issues: UiIssue[];
-    setError: (message: string) => void;
-    setMessage: (message: string) => void;
-    setProposal: (proposal: ImportProposal) => void;
-    setShowReview: (show: boolean) => void
-  };
+> & {
+  issues: UiIssue[];
+  setError: (message: string) => void;
+  setMessage: (message: string) => void;
+  setProposal: (proposal: ImportProposal) => void;
+  setShowReview: (show: boolean) => void;
+};
 
 export function useCourseTransfers({
   project,
@@ -167,27 +165,24 @@ export function useCourseTransfers({
     setBusy("export");
     setError("");
     try {
-      const data = new FormData();
-      data.set("draft", JSON.stringify(snapshot.draft));
-      for (const file of snapshot.assets)
-        data.set(
-          `file:${file.id}`,
-          new Blob([Uint8Array.from(file.bytes)], { type: file.mediaType }),
-          file.name,
-        );
-      const response = await fetch("/api/export", {
-        method: "POST",
-        body: data,
+      // O .mbz é montado aqui, no navegador: o limite de 4,5 MB da Vercel
+      // para requisição e resposta não vale para imagens grandes.
+      const { exportCourse } =
+        await import("../../../../shared/export/index.ts");
+      const assets = new Map(
+        snapshot.assets.map((file) => [file.id, file.bytes]),
+      );
+      const result = await exportCourse(snapshot.draft, {
+        profileId: "moodle-4.1-core-v1",
         signal: abort.signal,
+        resolveAttachment: async (id) => assets.get(id) ?? null,
       });
-      if (!response.ok) {
-        const body = (await response.json()) as { issues?: ValidationIssue[] };
+      if (!result.ok)
         throw new Error(
-          (body.issues && issueLines(body.issues)) ||
+          (result.issues.length && issueLines(result.issues)) ||
             "Não foi possível gerar a disciplina.",
         );
-      }
-      const bytes = new Uint8Array(await response.arrayBuffer());
+      const bytes = result.artifact.bytes;
       const current = projectRef.current;
       if (
         !current ||
@@ -207,16 +202,14 @@ export function useCourseTransfers({
         .slice(0, 80);
       const filename = courseName
         ? `${courseName}.mbz`
-        : (response.headers
-            .get("content-disposition")
-            ?.match(/filename="?([^";]+)"?/)?.[1] ??
-          `disciplina-r${snapshot.draft.revision}.mbz`);
+        : result.artifact.filename;
       setArtifact({
         bytes,
         name: filename,
         revision: snapshot.draft.revision,
-        glossaryUserinfo:
-          response.headers.get("x-moodleai-glossary-userinfo") === "required",
+        glossaryUserinfo: result.warnings.some(
+          (warning) => warning.code === "glossary_restore_setting",
+        ),
       });
       setShowReview(false);
       setMessage("Arquivo gerado.");

@@ -2,7 +2,13 @@
 import { useId, useState } from "react";
 import type { Activity } from "../../domain/course/index.ts";
 import type { ProjectFile } from "../project.ts";
-import { RichEditor } from "./content.tsx";
+import { RichEditor, RichTextHint } from "./content.tsx";
+import {
+  blocksFromPlain,
+  hasRichBlocks,
+  plainFromBlocks,
+  shownPlain,
+} from "../content-sync.ts";
 import { PanelTabs, tabPanelProps } from "./panel-tabs.tsx";
 import { richBlockFocus } from "../navigation.ts";
 import { QuizEditor } from "./activity-editors/quiz-editor.tsx";
@@ -38,14 +44,14 @@ export function ActivityEditor({
   const [questionId, setQuestionId] = useState<string | null>(() =>
     activity.type === "quiz" && focusPath
       ? (activity.questions[
-        Number(focusPath.match(/\.questions\[(\d+)\]/)?.[1])
-      ]?.id ?? null)
+          Number(focusPath.match(/\.questions\[(\d+)\]/)?.[1])
+        ]?.id ?? null)
       : null,
   );
   const [entryId, setEntryId] = useState<string | null>(() =>
     activity.type === "glossary" && focusPath
       ? (activity.entries[Number(focusPath.match(/\.entries\[(\d+)\]/)?.[1])]
-        ?.id ?? null)
+          ?.id ?? null)
       : null,
   );
   const selectedQuestion =
@@ -102,12 +108,24 @@ export function ActivityEditor({
           <span>Descrição da atividade</span>
           <textarea
             data-field="description"
-            value={activity.description}
+            value={shownPlain(
+              activity.description,
+              activity.descriptionBlocks,
+            )}
+            readOnly={hasRichBlocks(activity.descriptionBlocks)}
             onChange={(event) =>
-              onChange({ ...activity, description: event.target.value })
+              onChange({
+                ...activity,
+                description: event.target.value,
+                descriptionBlocks: blocksFromPlain(
+                  event.target.value,
+                  activity.descriptionBlocks,
+                ),
+              })
             }
           />
         </label>
+        <RichTextHint blocks={activity.descriptionBlocks} />
         <RichEditor
           label="Descrição"
           fallback={activity.description}
@@ -119,7 +137,11 @@ export function ActivityEditor({
           focusPath={focusPath}
           assets={assets}
           onChange={(blocks) =>
-            onChange({ ...activity, descriptionBlocks: blocks })
+            onChange({
+              ...activity,
+              descriptionBlocks: blocks,
+              description: plainFromBlocks(blocks, activity.description),
+            })
           }
         />
       </div>

@@ -2,7 +2,13 @@
 import type { Question } from "../../../domain/course/index.ts";
 import type { ProjectFile } from "../../project.ts";
 import { newId } from "../../project.ts";
-import { RichEditor } from "../content.tsx";
+import { RichEditor, RichTextHint } from "../content.tsx";
+import {
+  blocksFromPlain,
+  hasRichBlocks,
+  plainFromBlocks,
+  shownPlain,
+} from "../../content-sync.ts";
 import { richBlockFocus } from "../../navigation.ts";
 import { Plus } from "lucide-react";
 import { OrderControls } from "./order-controls.tsx";
@@ -12,10 +18,16 @@ type Props = {
   onChange: (question: Question) => void;
   assets: ProjectFile[];
   focusPath?: string | undefined;
-  questionPath: string
+  questionPath: string;
 };
 
-export function MultipleChoiceAnswers({ question, onChange, assets, focusPath, questionPath }: Props) {
+export function MultipleChoiceAnswers({
+  question,
+  onChange,
+  assets,
+  focusPath,
+  questionPath,
+}: Props) {
   return (
     <div className="options-list">
       {question.options.map((option, optionIndex) => (
@@ -31,11 +43,7 @@ export function MultipleChoiceAnswers({ question, onChange, assets, focusPath, q
             move={(destination) =>
               onChange({
                 ...question,
-                options: reorder(
-                  question.options,
-                  optionIndex,
-                  destination,
-                ),
+                options: reorder(question.options, optionIndex, destination),
               })
             }
           />
@@ -61,19 +69,28 @@ export function MultipleChoiceAnswers({ question, onChange, assets, focusPath, q
             <span>Texto da alternativa {optionIndex + 1}</span>
             <textarea
               data-field="text"
-              value={option.text}
+              value={shownPlain(option.text, option.textBlocks)}
+              readOnly={hasRichBlocks(option.textBlocks)}
               onChange={(event) =>
                 onChange({
                   ...question,
                   options: question.options.map((entry) =>
                     entry.id === option.id
-                      ? { ...entry, text: event.target.value }
+                      ? {
+                          ...entry,
+                          text: event.target.value,
+                          textBlocks: blocksFromPlain(
+                            event.target.value,
+                            entry.textBlocks,
+                          ),
+                        }
                       : entry,
                   ),
                 })
               }
             />
           </label>
+          <RichTextHint blocks={option.textBlocks} />
           <RichEditor
             label={`Alternativa ${optionIndex + 1}`}
             fallback={option.text}
@@ -89,7 +106,11 @@ export function MultipleChoiceAnswers({ question, onChange, assets, focusPath, q
                 ...question,
                 options: question.options.map((entry) =>
                   entry.id === option.id
-                    ? { ...entry, textBlocks: blocks }
+                    ? {
+                        ...entry,
+                        textBlocks: blocks,
+                        text: plainFromBlocks(blocks, entry.text),
+                      }
                     : entry,
                 ),
               })
@@ -99,19 +120,28 @@ export function MultipleChoiceAnswers({ question, onChange, assets, focusPath, q
             <span>Feedback da alternativa</span>
             <input
               data-field="feedback"
-              value={option.feedback}
+              value={shownPlain(option.feedback, option.feedbackBlocks)}
+              readOnly={hasRichBlocks(option.feedbackBlocks)}
               onChange={(event) =>
                 onChange({
                   ...question,
                   options: question.options.map((entry) =>
                     entry.id === option.id
-                      ? { ...entry, feedback: event.target.value }
+                      ? {
+                          ...entry,
+                          feedback: event.target.value,
+                          feedbackBlocks: blocksFromPlain(
+                            event.target.value,
+                            entry.feedbackBlocks,
+                          ),
+                        }
                       : entry,
                   ),
                 })
               }
             />
           </label>
+          <RichTextHint blocks={option.feedbackBlocks} />
           <RichEditor
             label="Feedback da alternativa"
             fallback={option.feedback}
@@ -127,7 +157,11 @@ export function MultipleChoiceAnswers({ question, onChange, assets, focusPath, q
                 ...question,
                 options: question.options.map((entry) =>
                   entry.id === option.id
-                    ? { ...entry, feedbackBlocks: blocks }
+                    ? {
+                        ...entry,
+                        feedbackBlocks: blocks,
+                        feedback: plainFromBlocks(blocks, entry.feedback),
+                      }
                     : entry,
                 ),
               })

@@ -2,7 +2,16 @@
 import { useEffect, useId, useState } from "react";
 import { Plus, Trash2, ArrowUp, ArrowDown, ArrowLeft } from "lucide-react";
 import { ActivityEditor } from "../../../components/activity-editor.tsx";
-import { RichEditor } from "../../../components/content.tsx";
+import {
+  RichEditor,
+  RichTextHint,
+} from "../../../components/content.tsx";
+import {
+  blocksFromPlain,
+  hasRichBlocks,
+  plainFromBlocks,
+  shownPlain,
+} from "../../../content-sync.ts";
 import {
   makeActivity,
   activityLabels,
@@ -15,7 +24,7 @@ import type { CourseBuilderModel } from "../hooks/use-course-builder.ts";
 
 type Props = Pick<
   CourseBuilderModel,
-  "activity"
+  | "activity"
   | "commands"
   | "setView"
   | "setActivityId"
@@ -23,11 +32,10 @@ type Props = Pick<
   | "setActivityPages"
   | "visibleActivities"
   | "activityPage"
->
-  & {
-    project: CourseProject;
-    section: NonNullable<CourseBuilderModel["section"]>;
-  };
+> & {
+  project: CourseProject;
+  section: NonNullable<CourseBuilderModel["section"]>;
+};
 
 /**
  * Só quizzes: o número da seção do Moodle que recebe estes quizzes (0 é a geral). O texto fica à parte do número
@@ -70,7 +78,9 @@ function TargetNumberField({
             ]);
         }}
       />
-      {!valid && <small className="field-help">Use um número de 0 a 200.</small>}
+      {!valid && (
+        <small className="field-help">Use um número de 0 a 200.</small>
+      )}
     </label>
   );
 }
@@ -157,9 +167,7 @@ export function SectionPanel({
                   `Remover “${section.title}” e suas ${section.activities.length} atividades?`,
                 )
               ) {
-                commands([
-                  { type: "remove_section", sectionId: section.id },
-                ]);
+                commands([{ type: "remove_section", sectionId: section.id }]);
                 setView("course");
               }
             }}
@@ -229,33 +237,31 @@ export function SectionPanel({
               {Object.entries(activityLabels)
                 .filter(([type]) => !quizOnly || type === "quiz")
                 .map(([type, label]) => (
-                <button
-                  type="button"
-                  key={type}
-                  className="secondary"
-                  onClick={() => {
-                    const next = makeActivity(type);
-                    commands([
-                      {
-                        type: "add_activity",
-                        sectionId: section.id,
-                        activity: next,
-                      },
-                    ]);
-                    setAddingFor(null);
-                    setActivityId(next.id);
-                    setActivityPages((previous) => ({
-                      ...previous,
-                      [section.id]: Math.floor(
-                        section.activities.length / 5,
-                      ),
-                    }));
-                  }}
-                >
-                  <Plus size={16} />
-                  {label}
-                </button>
-              ))}
+                  <button
+                    type="button"
+                    key={type}
+                    className="secondary"
+                    onClick={() => {
+                      const next = makeActivity(type);
+                      commands([
+                        {
+                          type: "add_activity",
+                          sectionId: section.id,
+                          activity: next,
+                        },
+                      ]);
+                      setAddingFor(null);
+                      setActivityId(next.id);
+                      setActivityPages((previous) => ({
+                        ...previous,
+                        [section.id]: Math.floor(section.activities.length / 5),
+                      }));
+                    }}
+                  >
+                    <Plus size={16} />
+                    {label}
+                  </button>
+                ))}
             </div>
           </div>
           {empty && (
@@ -273,14 +279,13 @@ export function SectionPanel({
                   className="activity-open"
                   onClick={() => setActivityId(entry.id)}
                 >
-                  <span
-                    className={`activity-type type-${entry.type}`}
-                  >
+                  <span className={`activity-type type-${entry.type}`}>
                     {activityLabels[entry.type]}
                   </span>
                   <strong>{entry.title}</strong>
                   {/* "0 anexos" em toda linha era só ruído: a contagem aparece quando há o que contar. */}
-                  {(entry.type === "quiz" || entry.attachmentIds.length > 0) && (
+                  {(entry.type === "quiz" ||
+                    entry.attachmentIds.length > 0) && (
                     <small>
                       {entry.type === "quiz"
                         ? `${entry.questions.length} ${entry.questions.length === 1 ? "questão" : "questões"}`
@@ -365,64 +370,70 @@ export function SectionPanel({
           )}
           {!quizOnly && (
             <>
-          <h3>Título e resumo da unidade</h3>
-          <label className="field">
-            <span>Título da unidade</span>
-            <input
-              data-field="title"
-              value={section.title}
-              onChange={(event) =>
-                commands([
-                  {
-                    type: "set_section",
-                    sectionId: section.id,
-                    title: event.target.value,
-                    summary: section.summary,
-                  },
-                ])
-              }
-            />
-          </label>
-          <label className="field">
-            <span>Resumo da unidade</span>
-            <textarea
-              data-field="summary"
-              value={section.summary}
-              onChange={(event) =>
-                commands([
-                  {
-                    type: "set_section",
-                    sectionId: section.id,
-                    title: section.title,
-                    summary: event.target.value,
-                  },
-                ])
-              }
-            />
-          </label>
-          <RichEditor
-            key={`section-summary-${section.id}-${issueFocus?.request ?? 0}`}
-            label="Resumo da unidade"
-            fallback={section.summary}
-            blocks={section.summaryBlocks}
-            focusBlock={richBlockFocus(
-              issueFocus?.path,
-              `sections[${project.draft.sections.indexOf(section)}].summaryBlocks`,
-            )}
-            focusPath={issueFocus?.path}
-            assets={project.assets}
-            onChange={(blocks) =>
-              commands([
-                {
-                  type: "set_section",
-                  sectionId: section.id,
-                  title: section.title,
-                  summary: section.summary,
-                  summaryBlocks: blocks,
-                },
-              ])
-            }
-          />
+              <h3>Título e resumo da unidade</h3>
+              <label className="field">
+                <span>Título da unidade</span>
+                <input
+                  data-field="title"
+                  value={section.title}
+                  onChange={(event) =>
+                    commands([
+                      {
+                        type: "set_section",
+                        sectionId: section.id,
+                        title: event.target.value,
+                        summary: section.summary,
+                      },
+                    ])
+                  }
+                />
+              </label>
+              <label className="field">
+                <span>Resumo da unidade</span>
+                <textarea
+                  data-field="summary"
+                  value={shownPlain(section.summary, section.summaryBlocks)}
+                  readOnly={hasRichBlocks(section.summaryBlocks)}
+                  onChange={(event) =>
+                    commands([
+                      {
+                        type: "set_section",
+                        sectionId: section.id,
+                        title: section.title,
+                        summary: event.target.value,
+                        summaryBlocks: blocksFromPlain(
+                          event.target.value,
+                          section.summaryBlocks,
+                        ),
+                      },
+                    ])
+                  }
+                />
+              </label>
+              <RichTextHint blocks={section.summaryBlocks} />
+              <RichEditor
+                key={`section-summary-${section.id}-${issueFocus?.request ?? 0}`}
+                label="Resumo da unidade"
+                fallback={section.summary}
+                blocks={section.summaryBlocks}
+                focusBlock={richBlockFocus(
+                  issueFocus?.path,
+                  `sections[${project.draft.sections.indexOf(section)}].summaryBlocks`,
+                )}
+                focusPath={issueFocus?.path}
+                assets={project.assets}
+                onChange={(blocks) =>
+                  commands([
+                    {
+                      type: "set_section",
+                      sectionId: section.id,
+                      title: section.title,
+                      summary: plainFromBlocks(blocks, section.summary),
+                      summaryBlocks: blocks,
+                    },
+                  ])
+                }
+              />
             </>
           )}
         </>

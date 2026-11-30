@@ -21,7 +21,19 @@ export type CoreSiteOptions = {
   shortNames?: Record<string, string>;
   enrolDisabled?: boolean;
   roleArchetype?: string;
+  /** The signed-in person is a site administrator; otherwise admin/settings.php answers "Access denied" like Moodle does. */
+  isAdmin?: boolean;
+  /** Label of the "99" (server timezone) option in user/edit.php. */
+  serverZoneLabel?: string;
+  /** $CFG->forcetimezone: user/edit.php shows this text as static content and keeps the person's own value in a hidden field ("" = text missing). */
+  forcedZoneText?: string;
+  /** Page Moodle redirects to after a saved edit form (the activity page, with its description); default is the course page. */
+  landing?: string;
+  /** Moodle's own validation: returns the form page to show again (nothing is stored), or undefined to accept the post. */
+  validate?: (key: string, fields: URLSearchParams, current: string) => string | undefined;
 };
+/** What Moodle prints for an exception (require_capability and the like): the fatal error box. */
+export const accessDenied = `<body id="page-admin-settings"><div id="page-content"><div role="main"><div class="box py-3 errorbox alert alert-danger" data-rel="fatalerror"><p class="errormessage">Access denied</p><p class="errorcode"><a href="http://localhost:3211/admin/index.php">More information about this error</a></p></div></div></div></body>`;
 export type CoreSite = ReturnType<typeof coreSite>;
 
 /** Applies posted pairs to a form document: text/hidden values, selected options, checked boxes and textareas. */
@@ -155,10 +167,18 @@ export function coreSite(options: CoreSiteOptions = {}) {
             $('select[name="timezone"] option').removeAttr("selected");
             $(`select[name="timezone"] option[value="${options.userTimezone}"]`).attr("selected", "selected");
           }
+          if (options.serverZoneLabel !== undefined) $('select[name="timezone"] option[value="99"]').text(options.serverZoneLabel);
+          if (options.forcedZoneText !== undefined) {
+            $('select[name="timezone"]').replaceWith(
+              `<div id="fitem_id_forcedtimezone" class="form-group row fitem"><div class="col-md-3"><span class="col-form-label d-inline-block">Timezone</span></div><div class="col-md-9 form-inline align-items-start felement" data-fieldtype="static"><div class="form-control-static">${options.forcedZoneText}</div></div></div><input name="timezone" type="hidden" value="99" />`,
+            );
+          }
           return html($.html());
         }
         case "/admin/settings.php":
-          return html(page("admin-locationsettings.html"));
+          return options.isAdmin ? html(page("admin-locationsettings.html")) : html(accessDenied, 404);
+        case "/mod/assign/view.php":
+          return html(options.landing ?? "");
         case "/course/editsection.php":
         case "/course/modedit.php": {
           const isSection = url.pathname.endsWith("editsection.php");
@@ -167,9 +187,11 @@ export function coreSite(options: CoreSiteOptions = {}) {
           const current = forms.get(key);
           if (!current) return html(`<div id="page-error"><div class="errorbox alert alert-danger">Invalid course module ID</div></div>`, 404);
           if (method === "GET") return html(withFreshDrafts(current));
+          const refused = options.validate?.(key, fields, current);
+          if (refused !== undefined) return html(refused);
           forms.set(key, applyPost(current, fields, options.ignore));
           options.afterPost?.(key, site);
-          return redirect(`${BASE}/course/view.php?id=4`);
+          return redirect(options.landing === undefined ? `${BASE}/course/view.php?id=4` : `${BASE}/mod/assign/view.php?id=${id}`);
         }
       }
       return html("Not found", 404);

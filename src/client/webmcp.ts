@@ -5,6 +5,7 @@ import { applyCommands } from "./commands.ts";
 import type { CourseCommand } from "./commands.ts";
 import type { CourseProject } from "./project.ts";
 import { projectIdentity } from "./project.ts";
+import { blocksFromPlain, hasRichBlocks } from "./content-sync.ts";
 
 const proposalSchema = z.strictObject({
   expectedRevision: z.number().int().min(0),
@@ -86,6 +87,18 @@ export function buildProposal(
       .flatMap((section) => section.activities)
       .find((entry) => entry.id === change.activityId);
     if (!activity) throw new Error("Atividade não encontrada no curso atual.");
+    // Com imagem ou tabela na descrição, o texto do agente não tem onde entrar sem mexer nelas.
+    if (
+      change.description !== undefined &&
+      hasRichBlocks(activity.descriptionBlocks)
+    )
+      throw new Error(
+        `rich_description: a descrição da atividade ${activity.id} tem imagem ou tabela; altere só o título ou peça à pessoa para editar a descrição.`,
+      );
+    const descriptionBlocks =
+      change.description === undefined
+        ? undefined
+        : blocksFromPlain(change.description, activity.descriptionBlocks);
     return {
       type: "set_activity",
       activityId: activity.id,
@@ -93,7 +106,10 @@ export function buildProposal(
         ...structuredClone(activity),
         ...(change.title !== undefined ? { title: change.title } : {}),
         ...(change.description !== undefined
-          ? { description: change.description }
+          ? {
+              description: change.description,
+              ...(descriptionBlocks !== undefined ? { descriptionBlocks } : {}),
+            }
           : {}),
       },
     };

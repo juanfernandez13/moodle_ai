@@ -2,7 +2,13 @@
 import type { Question } from "../../../domain/course/index.ts";
 import type { ProjectFile } from "../../project.ts";
 import { newId } from "../../project.ts";
-import { RichEditor } from "../content.tsx";
+import { RichEditor, RichTextHint } from "../content.tsx";
+import {
+  blocksFromPlain,
+  hasRichBlocks,
+  plainFromBlocks,
+  shownPlain,
+} from "../../content-sync.ts";
 import { richBlockFocus } from "../../navigation.ts";
 import { Plus } from "lucide-react";
 import { OrderControls } from "./order-controls.tsx";
@@ -12,18 +18,20 @@ type Props = {
   onChange: (question: Question) => void;
   assets: ProjectFile[];
   focusPath?: string | undefined;
-  questionPath: string
+  questionPath: string;
 };
 
-export function MatchingAnswers({ question, onChange, assets, focusPath, questionPath }: Props) {
+export function MatchingAnswers({
+  question,
+  onChange,
+  assets,
+  focusPath,
+  questionPath,
+}: Props) {
   return (
     <>
       {question.pairs.map((pair, pairIndex) => (
-        <div
-          className="question-option"
-          key={pair.id}
-          id={`entity-${pair.id}`}
-        >
+        <div className="question-option" key={pair.id} id={`entity-${pair.id}`}>
           <OrderControls
             label={`par ${pairIndex + 1}`}
             index={pairIndex}
@@ -40,13 +48,21 @@ export function MatchingAnswers({ question, onChange, assets, focusPath, questio
               <span>Afirmação {pairIndex + 1}</span>
               <textarea
                 data-field="statement"
-                value={pair.statement}
+                value={shownPlain(pair.statement, pair.statementBlocks)}
+                readOnly={hasRichBlocks(pair.statementBlocks)}
                 onChange={(event) =>
                   onChange({
                     ...question,
                     pairs: question.pairs.map((entry) =>
                       entry.id === pair.id
-                        ? { ...entry, statement: event.target.value }
+                        ? {
+                            ...entry,
+                            statement: event.target.value,
+                            statementBlocks: blocksFromPlain(
+                              event.target.value,
+                              entry.statementBlocks,
+                            ),
+                          }
                         : entry,
                     ),
                   })
@@ -71,6 +87,7 @@ export function MatchingAnswers({ question, onChange, assets, focusPath, questio
               />
             </label>
           </div>
+          <RichTextHint blocks={pair.statementBlocks} />
           <RichEditor
             label="Afirmação"
             fallback={pair.statement}
@@ -86,7 +103,11 @@ export function MatchingAnswers({ question, onChange, assets, focusPath, questio
                 ...question,
                 pairs: question.pairs.map((entry) =>
                   entry.id === pair.id
-                    ? { ...entry, statementBlocks: blocks }
+                    ? {
+                        ...entry,
+                        statementBlocks: blocks,
+                        statement: plainFromBlocks(blocks, entry.statement),
+                      }
                     : entry,
                 ),
               })
@@ -99,9 +120,7 @@ export function MatchingAnswers({ question, onChange, assets, focusPath, questio
             onClick={() =>
               onChange({
                 ...question,
-                pairs: question.pairs.filter(
-                  (entry) => entry.id !== pair.id,
-                ),
+                pairs: question.pairs.filter((entry) => entry.id !== pair.id),
               })
             }
           >

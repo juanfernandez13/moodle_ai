@@ -4,7 +4,7 @@ import type { DatePlan, DatePlanInput, DateTarget } from '../../domain/dates/ind
 import { hash256 } from '../../shared/archive.ts';
 import type { MoodleClient } from './client.ts';
 import type { Fields, MoodleForm } from './forms.ts';
-import { readForm, requirePage, setChoice, submitButton } from './forms.ts';
+import { readForm, requirePage, requireSaved, setChoice, submitButton } from './forms.ts';
 import { MoodleError } from './http.ts';
 
 type ReadTarget = { target: DateTarget; form: MoodleForm; dependencies: Dependencies; path: string; fingerprint: string };
@@ -189,7 +189,10 @@ export async function readCourse(client: MoodleClient, courseId: number, knownTi
     const snapshot = await readTarget(client, target, timezone); snapshots.push(snapshot);
     if (restrictionOnly(target.kind)) {
       if (ownDates.some(prefix => snapshot.form.fields.get(`${prefix}[enabled]`) === '1')) issues.push({ code: 'forum_own_dates_off', message: forumNotice(target.title, snapshot.form.fields.get('duedate[enabled]') === '1', snapshot.form.fields.get('cutoffdate[enabled]') === '1') });
-    } else if (snapshot.form.fields.get('cutoffdate[enabled]') === '1') issues.push({ code: 'preserved_cutoff', message: `O prazo de corte adicional de “${target.title}” será preservado. Confira se ele permite o período planejado.` });
+    } else {
+      if (snapshot.form.fields.get('cutoffdate[enabled]') === '1') issues.push({ code: 'preserved_cutoff', message: `O prazo de corte adicional de “${target.title}” será preservado. Confira se ele permite o período planejado.` });
+      if (target.kind === 'assignment' && snapshot.form.fields.get('gradingduedate[enabled]') === '1') issues.push({ code: 'moved_grading_date', message: `O lembrete de correção de “${target.title}” acompanhará a data de entrega, mantendo o intervalo atual.` });
+    }
   }
   return { course: { id: courseId, title: normalized($('h1').first().text()) || `Disciplina ${courseId}` }, targets: snapshots.map(snapshot => snapshot.target), snapshots, timezone, issues };
 }
@@ -205,9 +208,20 @@ export async function previewDates(client: MoodleClient, courseId: number, input
   }
   return { operation: { kind: 'dates', hash: checked.hash, courseId, plan: checked.plan, timezone: course.timezone, snapshots: course.snapshots }, ...checked, targets: course.targets, issues: course.issues };
 }
+// Moodle refuses an assignment whose "Remind me to grade by" is before the due date or before the opening date, so that date
+// travels with the due date (same gap); if the plan still leaves it too early, it sits on the due date (or the opening date).
+function moveGradingDate(snapshot: ReadTarget, fields: Fields, after: DatePlan['changes'][number]['after'], timezone: string): void {
+  const current = readDate(fields, 'gradingduedate', timezone);
+  if (!current) return;
+  const { opensAt: oldOpen, closesAt: oldDue } = snapshot.target;
+  const shift = oldDue && after.closesAt ? Date.parse(after.closesAt) - Date.parse(oldDue) : oldOpen ? Date.parse(after.opensAt) - Date.parse(oldOpen) : 0;
+  const floor = Math.max(Date.parse(after.opensAt), after.closesAt ? Date.parse(after.closesAt) : oldDue ? Date.parse(oldDue) : 0);
+  writeDate(snapshot.form, fields, 'gradingduedate', new Date(Math.max(Date.parse(current) + shift, floor)).toISOString(), timezone);
+}
 function changedFields(snapshot: ReadTarget, after: DatePlan['changes'][number]['after'], timezone: string): Fields {
   const fields = snapshot.form.fields.clone(), names = native[snapshot.target.kind];
   if (names) { writeDate(snapshot.form, fields, names[0], after.opensAt, timezone); if (after.closesAt) writeDate(snapshot.form, fields, names[1], after.closesAt, timezone); }
+  if (snapshot.target.kind === 'assignment' && fields.get('gradingduedate[enabled]') === '1') moveGradingDate(snapshot, fields, after, timezone);
   if (restrictionOnly(snapshot.target.kind)) for (const prefix of ownDates) if (fields.get(`${prefix}[enabled]`) === '1') turnOffDate(fields, prefix);
   if (after.availability !== undefined) fields.set('availabilityconditionsjson', typeof after.availability === 'string' ? after.availability : JSON.stringify(after.availability));
   return fields;
@@ -230,9 +244,7 @@ export async function confirmDates(client: MoodleClient, operation: DateOperatio
       submitButton(latest.form, fields, ['submitbutton', 'submitbutton2']);
       sent = true;
       const response = await client.http.post(latest.form.action || latest.path, fields.pairs);
-      const $ = load(response);
-      if ($('.invalid-feedback, .form-control-feedback, .errorbox, .alert-danger, #page-error').filter((_, element) => $(element).text().trim() !== '').length) throw new MoodleError('moodle_form_rejected', 'O Moodle recusou o formulário de datas.');
-      requirePage(response);
+      requireSaved(response);
       const verified = await readTarget(client, snapshot.target, operation.timezone);
       // Compare native dates, every restriction and the preserved nonvolatile fields.
       const actual = semantic(verified.form, verified.dependencies);

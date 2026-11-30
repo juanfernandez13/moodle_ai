@@ -2,7 +2,7 @@ import {
   exportCourse,
   EXPORT_LIMITS,
   PROFILE_VALIDATION,
-} from "../../../src/server/export/index.ts";
+} from "../../../src/shared/export/index.ts";
 import {
   validateDraft,
   type ValidationIssue,

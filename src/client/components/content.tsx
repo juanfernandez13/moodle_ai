@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useId } from "react";
 import type { ContentBlock, InlineBlock } from "../../domain/course/index.ts";
 import type { ProjectFile } from "../project.ts";
 import { newId } from "../project.ts";
+import { hasRichBlocks } from "../content-sync.ts";
 import { Pagination } from "./pagination.tsx";
 import { ScrollRegion } from "./scroll-region.tsx";
 import { richTableRowFocus } from "../navigation.ts";
@@ -45,6 +46,19 @@ export function AssetImage({
     <span className="notice">
       Imagem indisponível ou formato sem prévia segura.
     </span>
+  );
+}
+/** Aviso sob um campo de texto cujos blocos têm imagem ou tabela: ali o texto só é mostrado. */
+export function RichTextHint({
+  blocks,
+}: {
+  blocks: ContentBlock[] | undefined;
+}) {
+  if (!hasRichBlocks(blocks)) return null;
+  return (
+    <p className="field-help">
+      Tem imagem ou tabela. Edite em “Organizar texto, imagens e tabelas”.
+    </p>
   );
 }
 export function ContentPreview({

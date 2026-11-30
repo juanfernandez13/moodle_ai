@@ -50,8 +50,26 @@ export function submitButton(form: MoodleForm, fields: Fields, names: readonly s
   fields.pairs.push([name, form.buttons.get(name)!]);
 }
 export function isLoginPage(html: string): boolean { return load(html)('input[name="logintoken"], form#login').length > 0; }
+// Text a teacher wrote can contain a red box of its own; it is course content, not a Moodle error. Only wrappers that hold teacher HTML
+// alone are listed (Moodle 4.1 wraps format_text output in .no-overflow); .generalbox and .course-content also hold real errors and notices.
+const userContent = '.no-overflow, #intro, .summarytext, .activity-altcontent, .text_to_html';
+const errorMarks = '#page-error, .errorbox, .alert-danger, [data-region="error-message"], [data-rel="fatalerror"]';
+/** True when the page is a Moodle error or notice, not a red box that sits inside course content. */
+export function hasMoodleError(html: string): boolean {
+  const $ = load(html);
+  return $(errorMarks).filter((_, element) => $(element).closest(userContent).length === 0).length > 0;
+}
 export function requirePage(html: string): void {
   if (isLoginPage(html)) throw new MoodleError('session_expired', 'A sessão Moodle expirou. Conecte novamente.');
+  if (hasMoodleError(html)) throw new MoodleError('moodle_permission', 'O Moodle recusou a operação. Confira permissões e dados do formulário.');
+}
+/**
+ * The answer to a posted edit form. Saving redirects to the activity or course page, where a red box can be part of the
+ * description; only a Moodle error, or the form shown again (its validation messages included), is a refusal.
+ */
+export function requireSaved(html: string): void {
   const $ = load(html);
-  if ($('#page-error, .errorbox, .alert-danger, [data-region="error-message"]').length) throw new MoodleError('moodle_permission', 'O Moodle recusou a operação. Confira permissões e dados do formulário.');
+  if (isLoginPage(html)) throw new MoodleError('session_expired', 'A sessão Moodle expirou. Conecte novamente.');
+  const form = $('form:has([name="coursemodule"]), form:has([name="_qf__editsection_form"])').first();
+  if (form.length || hasMoodleError(html)) throw new MoodleError('moodle_form_rejected', 'O Moodle recusou o formulário de datas.');
 }

@@ -2,7 +2,13 @@
 import { useId, useState } from "react";
 import type { Question } from "../../../domain/course/index.ts";
 import type { ProjectFile } from "../../project.ts";
-import { RichEditor } from "../content.tsx";
+import { RichEditor, RichTextHint } from "../content.tsx";
+import {
+  blocksFromPlain,
+  hasRichBlocks,
+  plainFromBlocks,
+  shownPlain,
+} from "../../content-sync.ts";
 import { PanelTabs, tabPanelProps } from "../panel-tabs.tsx";
 import { richBlockFocus } from "../../navigation.ts";
 import { Trash2 } from "lucide-react";
@@ -81,12 +87,21 @@ export function QuestionEditor({
           <span>Enunciado</span>
           <textarea
             data-field="statement"
-            value={question.statement}
+            value={shownPlain(question.statement, question.statementBlocks)}
+            readOnly={hasRichBlocks(question.statementBlocks)}
             onChange={(event) =>
-              onChange({ ...question, statement: event.target.value })
+              onChange({
+                ...question,
+                statement: event.target.value,
+                statementBlocks: blocksFromPlain(
+                  event.target.value,
+                  question.statementBlocks,
+                ),
+              })
             }
           />
         </label>
+        <RichTextHint blocks={question.statementBlocks} />
         <RichEditor
           label="Enunciado"
           fallback={question.statement}
@@ -98,7 +113,11 @@ export function QuestionEditor({
           focusPath={focusPath}
           assets={assets}
           onChange={(blocks) =>
-            onChange({ ...question, statementBlocks: blocks })
+            onChange({
+              ...question,
+              statementBlocks: blocks,
+              statement: plainFromBlocks(blocks, question.statement),
+            })
           }
         />
         <label className="field short">
@@ -120,12 +139,21 @@ export function QuestionEditor({
           <span>Feedback geral</span>
           <textarea
             data-field="feedback"
-            value={question.feedback}
+            value={shownPlain(question.feedback, question.feedbackBlocks)}
+            readOnly={hasRichBlocks(question.feedbackBlocks)}
             onChange={(event) =>
-              onChange({ ...question, feedback: event.target.value })
+              onChange({
+                ...question,
+                feedback: event.target.value,
+                feedbackBlocks: blocksFromPlain(
+                  event.target.value,
+                  question.feedbackBlocks,
+                ),
+              })
             }
           />
         </label>
+        <RichTextHint blocks={question.feedbackBlocks} />
         <RichEditor
           label="Feedback"
           fallback={question.feedback}
@@ -137,7 +165,11 @@ export function QuestionEditor({
           focusPath={focusPath}
           assets={assets}
           onChange={(blocks) =>
-            onChange({ ...question, feedbackBlocks: blocks })
+            onChange({
+              ...question,
+              feedbackBlocks: blocks,
+              feedback: plainFromBlocks(blocks, question.feedback),
+            })
           }
         />
       </div>
