@@ -1,7 +1,7 @@
 // PROTÓTIPO, descartável: "Três versões do fluxo inteiro, trocadas por ?variant=, na rota provisória /prototype."
-// Não existe em produção (404) e não deve ir para o main: a versão escolhida é reescrita nas telas de verdade.
+// Aberto também no site (pedido do usuário em 30/11/2026), só com dados de mentira e fora dos buscadores.
+// A versão escolhida é reescrita nas telas de verdade.
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Prototype } from "./prototype.tsx";
 import "./prototype.css";
 
@@ -18,7 +18,6 @@ export default async function PrototypePage({
     font?: string | string[];
   }>;
 }) {
-  if (process.env.NODE_ENV === "production") notFound();
   const { variant, font } = await searchParams;
   return (
     <Prototype
