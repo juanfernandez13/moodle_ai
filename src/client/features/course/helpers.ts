@@ -32,6 +32,26 @@ export function issueLines(
     .join("\n");
 }
 
+/**
+ * Um aviso sobre um arquivo enviado chega com o lugar escrito para a máquina ("sources.source-2.pages[0]"). Para a
+ * pessoa, ele passa a começar pelo nome do arquivo, e o lugar some.
+ */
+export function nameSources<T extends { path: string; message: string }>(
+  issues: readonly T[],
+  names: ReadonlyMap<string, string>,
+): T[] {
+  return issues.map((issue) => {
+    const id = /^sources\.([A-Za-z0-9_-]+)/.exec(issue.path)?.[1];
+    if (id === undefined) return issue;
+    const name = names.get(id);
+    return {
+      ...issue,
+      path: "$",
+      message: name ? `${name}: ${issue.message}` : issue.message,
+    };
+  });
+}
+
 export function projectIssues(project: CourseProject): UiIssue[] {
   const issues: UiIssue[] = [...validateDraft(project.draft).issues];
   for (const attachment of project.draft.attachments) {

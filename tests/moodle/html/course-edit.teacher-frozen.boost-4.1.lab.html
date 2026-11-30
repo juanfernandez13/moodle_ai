@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- Moodle 4.1.17 (Boost), lab: /course/edit.php?id=2 as an editing teacher (prof.marta) whose role is PREVENTED moodle/course:changefullname and :changeshortname in the course.
+     Moodle freezes both fields as a readonly+disabled <input> that keeps the value. Trimmed to the two real form items; their markup is untouched. -->
+<html dir="ltr" lang="en"><head><title>Edit course settings | MoodleLab</title></head><body id="page-course-edit"><div role="main"><form action="http://localhost:3211/course/edit.php" method="post" id="mform1"><div id="fitem_id_fullname" class="form-group row  fitem   " >
+    <div class="col-md-3 col-form-label d-flex pb-0 pr-md-0">
+        
+                <label id="id_fullname_label" class="d-inline word-break " for="id_fullname">
+                    Course full name
+                </label>
+        
+        <div class="form-label-addon d-flex align-items-center align-self-start">
+            <a class="btn btn-link p-0" role="button"
+    data-container="body" data-toggle="popover"
+    data-placement="right" data-content="&lt;div class=&quot;no-overflow&quot;&gt;&lt;p&gt;The name displayed in My courses and in the list of available courses on the Home page.&lt;/p&gt;
+&lt;/div&gt; "
+    data-html="true" tabindex="0" data-trigger="focus" aria-label="Help">
+  <i class="icon fa fa-question-circle text-info fa-fw "  title="Help with Course full name" role="img" aria-label="Help with Course full name"></i>
+</a>
+        </div>
+    </div>
+    <div class="col-md-9 form-inline align-items-start felement" data-fieldtype="text">
+        <input type="text"
+                class="form-control "
+                name="fullname"
+                readonly disabled
+                id="id_fullname"
+                value="Redes de Computadores I"
+                size="50"
+                maxlength="254" >
+        <div class="form-control-feedback invalid-feedback" id="id_error_fullname" >
+            
+        </div>
+    </div>
+</div><div id="fitem_id_shortname" class="form-group row  fitem   " >
+    <div class="col-md-3 col-form-label d-flex pb-0 pr-md-0">
+        
+                <label id="id_shortname_label" class="d-inline word-break " for="id_shortname">
+                    Course short name
+                </label>
+        
+        <div class="form-label-addon d-flex align-items-center align-self-start">
+            <a class="btn btn-link p-0" role="button"
+    data-container="body" data-toggle="popover"
+    data-placement="right" data-content="&lt;div class=&quot;no-overflow&quot;&gt;&lt;p&gt;The name displayed in areas with limited space. It must be unique.&lt;/p&gt;
+&lt;/div&gt; "
+    data-html="true" tabindex="0" data-trigger="focus" aria-label="Help">
+  <i class="icon fa fa-question-circle text-info fa-fw "  title="Help with Course short name" role="img" aria-label="Help with Course short name"></i>
+</a>
+        </div>
+    </div>
+    <div class="col-md-9 form-inline align-items-start felement" data-fieldtype="text">
+        <input type="text"
+                class="form-control "
+                name="shortname"
+                readonly disabled
+                id="id_shortname"
+                value="REDES-101"
+                size="20"
+                maxlength="100" >
+        <div class="form-control-feedback invalid-feedback" id="id_error_shortname" >
+            
+        </div>
+    </div>
+</div></form></div></body></html>

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMoodleApi } from "../../src/server/moodle/api.ts";
 import { studentFixture, studentRow } from "./fixtures.ts";
+import { coreSite } from "./core-site.ts";
 import { buildStudentPreview } from "../../src/domain/students/index.ts";
 
 function request(action: string, body?: unknown, cookie?: string): Request {
@@ -31,7 +32,7 @@ test("URL login works without a server default and shows the connected subdirect
         return new Response(
           `<form id="login"><input name="logintoken" value="fake"></form>`,
         );
-      if (url.includes("/course/index.php"))
+      if (url.includes("/course/search.php?search=Fictitious"))
         return new Response(
           `<div class="coursebox"><h3 class="coursename"><a href="https://learning.example/campus/course/view.php?id=5">Fictitious course</a></h3></div>`,
         );
@@ -64,9 +65,11 @@ test("URL login works without a server default and shows the connected subdirect
   assert.equal(connected.authenticated, true);
   assert.equal(connected.available, true);
   const courses = await (
-    await api(request("courses", undefined, cookie), "courses")
+    await api(request("courses?q=Fictitious", undefined, cookie), "courses")
   ).json();
   assert.deepEqual(courses.courses, [{ id: 5, title: "Fictitious course" }]);
+  assert.ok(calls.some((url) => url.endsWith("/course/search.php?search=Fictitious&perpage=20")));
+  assert.ok(!calls.some((url) => url.includes("/course/index.php")));
   assert.ok(
     calls.every((url) => url.startsWith("https://learning.example/campus/")),
   );
@@ -302,27 +305,21 @@ test("a target change cannot interrupt an existing operation or leak credentials
     entered = resolve;
   });
   const publicCalls: string[] = [];
+  const site = coreSite();
   const api = createMoodleApi({
     url: "http://localhost:3211",
     resolve: publicResolver,
     fetch: async (input, init) => {
       const url = new URL(String(input));
       if (url.hostname !== "localhost") publicCalls.push(url.href);
-      if (url.pathname === "/course/index.php") {
-        // Só a primeira leitura da lista fica parada; as seguintes (a das categorias, quando não há disciplinas) seguem.
-        if (!release) {
-          entered!();
-          await new Promise<void>((resolve) => {
-            release = resolve;
-          });
-        }
-        return new Response("No courses");
+      // Reading a course takes the session lock; hold that read.
+      if (url.pathname === "/course/view.php") {
+        entered!();
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
       }
-      return new Response(
-        init?.method === "POST" || url.pathname === "/my/"
-          ? `<script>M.cfg={"sesskey":"key"};</script>`
-          : `<form id="login"><input name="logintoken" value="token"></form>`,
-      );
+      return site.fetch(input, init);
     },
   });
   const login = await api(
@@ -330,7 +327,7 @@ test("a target change cannot interrupt an existing operation or leak credentials
     "login",
   );
   const cookie = login.headers.get("set-cookie")!.split(";")[0]!;
-  const running = api(request("courses", undefined, cookie), "courses");
+  const running = api(request("course?courseId=4", undefined, cookie), "course");
   await started;
   const change = await api(
     request(

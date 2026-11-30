@@ -14,7 +14,6 @@ const message = (error: unknown, fallback: string) =>
 /** Owners discard remote selections/previews synchronously, before a connection request awaits. */
 export function useMoodle(options: { onSessionChange?: () => void } = {}) {
   const [status, setStatus] = useState<MoodleStatus | null>(null);
-  const [courses, setCourses] = useState<MoodleCourse[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const generation = useRef(0);
@@ -27,7 +26,6 @@ export function useMoodle(options: { onSessionChange?: () => void } = {}) {
     generation.current++;
     acceptedSession.current = null;
     setStatus(null);
-    setCourses([]);
     setBusy(false);
     onSessionChange.current?.();
     return generation.current;
@@ -116,25 +114,31 @@ export function useMoodle(options: { onSessionChange?: () => void } = {}) {
     }
   }
 
-  async function loadCourses() {
-    if (transition.current) return;
+  /**
+   * One lookup of courses by number or name. `null` means "nobody wants this answer": the connection changed while it was
+   * on its way. A failure checks the connection too, because an expired login is how a lookup first finds out.
+   */
+  async function searchCourses(
+    query: string,
+    signal?: AbortSignal,
+  ): Promise<MoodleCourse[] | null> {
     const expected = generation.current;
-    setBusy(true);
-    setError("");
     try {
-      const next = await readMoodleCourses();
-      if (expected !== generation.current) return;
-      setCourses(next);
+      const found = await readMoodleCourses(query, signal);
+      return expected === generation.current ? found : null;
     } catch (failure) {
-      if (expected !== generation.current) return;
-      // Catalogue authentication failures may be the first observation of an expired session.
+      // A cancelled lookup (by us or replaced by another tab) is not a failure and says nothing about the connection.
+      if (
+        signal?.aborted ||
+        (failure instanceof Error && failure.name === "AbortError") ||
+        expected !== generation.current
+      )
+        return null;
       await refresh();
-      if (expected !== generation.current) return;
-      setError(message(failure, "Não foi possível ler as disciplinas."));
-    } finally {
-      if (expected === generation.current) setBusy(false);
+      if (expected !== generation.current) return null;
+      throw failure;
     }
   }
 
-  return { status, courses, busy, error, login, logout, loadCourses, refresh };
+  return { status, busy, error, login, logout, searchCourses, refresh };
 }

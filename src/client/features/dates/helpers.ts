@@ -248,6 +248,8 @@ const PLAIN: Record<string, string> = {
   "Aguarde um minuto antes de tentar conectar novamente.":
     "Muitas tentativas. Espere um minuto.",
   "O prazo da solicitação ao Moodle foi esgotado.": "O Moodle demorou demais. Tente de novo.",
+  "Não foi possível comunicar com o Moodle.":
+    "Não deu para falar com o Moodle. Confira a internet e tente de novo.",
   "Não foi possível concluir a operação Moodle. Os detalhes privados permanecem no servidor.":
     "O Moodle não respondeu como esperado. Tente de novo.",
   "A operação não foi concluída. Confira o estado antes de repetir.":

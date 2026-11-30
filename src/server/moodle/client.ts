@@ -3,6 +3,16 @@ import { MoodleHttp, MoodleError } from './http.ts';
 import type { HttpOptions } from './http.ts';
 import { isLoginPage, readForm, requirePage } from './forms.ts';
 
+/**
+ * The name Moodle shows for the signed-in person, or '' when the page does not say. The footer line "You are logged in as
+ * <name>" (div.logininfo) exists in every theme; Boost 4.1 no longer prints the name in the user menu, older themes do (.usertext).
+ */
+export function personName(html: string): string {
+  const $ = load(html);
+  const text = $('.logininfo a[href*="/user/"]').first().text() || $('.usertext').first().text();
+  return text.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
 export class MoodleClient {
   readonly http: MoodleHttp;
   private name = '';
@@ -13,8 +23,7 @@ export class MoodleClient {
     if (!token || token.length > 256) throw new MoodleError('unsupported_login', 'O formulário de autenticação Moodle não é suportado.');
     const html = await this.http.post('/login/index.php', [['logintoken', token], ['username', username], ['password', password], ['anchor', '']]);
     if (isLoginPage(html) || !this.sesskey(html)) { this.http.clear(); throw new MoodleError('invalid_credentials', 'Usuário ou senha inválidos, ou autenticação adicional necessária.'); }
-    const page = load(html);
-    this.name = page('.usertext, .userbutton .usertext').first().text().trim().slice(0, 200) || 'Usuário Moodle';
+    this.name = personName(html);
     return { name: this.name };
   }
   async alive(): Promise<boolean> {
@@ -41,52 +50,5 @@ export class MoodleClient {
     try { new Intl.DateTimeFormat('en', { timeZone: zone }); }
     catch { throw new MoodleError('unsupported_timezone', 'O fuso configurado no Moodle não é suportado. Ajuste o perfil Moodle antes da prévia.'); }
     return zone;
-  }
-  async courses(): Promise<{ id: number; title: string; shortName?: string }[]> {
-    const result = new Map<number, { id: number; title: string; shortName?: string }>();
-    // Categorias achadas pelo caminho (fila de leitura) e já vistas.
-    const queue: number[] = [], seen = new Set<number>();
-    /** Lê uma página de lista: acumula as disciplinas e as categorias, e diz se há próxima página. */
-    const read = (html: string, page: number): boolean => {
-      const $ = load(html);
-      $('.coursebox, .course-listitem').each((_, element) => {
-        const box = $(element), link = box.find('.coursename a, a[href*="course/view.php"]').first();
-        const href = link.attr('href'); if (!href) return;
-        const id = Number(this.http.url(href).searchParams.get('id'));
-        const title = link.text().trim().slice(0, 200);
-        if (Number.isSafeInteger(id) && id > 1 && title) result.set(id, { id, title });
-      });
-      $('a[href*="course/index.php?categoryid="]').each((_, element) => {
-        let id = 0;
-        // Um link de fora da instalação não é seguido.
-        try { id = Number(this.http.url($(element).attr('href') ?? '').searchParams.get('categoryid')); } catch { return; }
-        if (Number.isSafeInteger(id) && id > 0 && !seen.has(id)) { seen.add(id); queue.push(id); }
-      });
-      return $('a[rel="next"], .pagination .page-item').toArray().some(element => {
-        const href = $(element).attr('href') ?? $(element).find('a').attr('href');
-        if (!href) return false;
-        return Number(this.http.url(href).searchParams.get('page')) === page + 1;
-      });
-    };
-    for (let page = 0; page < 20; page++) {
-      const html = await this.http.text(`/course/index.php?browse=courses&perpage=100&page=${page}`); requirePage(html);
-      if (!read(html, page)) break;
-      if (page === 19) throw new MoodleError('course_limit', 'Há disciplinas demais para esta consulta.');
-    }
-    if (result.size > 0) return [...result.values()];
-    // Moodle com categorias: sem categoria, a página não lista disciplinas (só as categorias). Percorre cada categoria,
-    // e as subcategorias que aparecerem nelas.
-    const top = await this.http.text('/course/index.php'); requirePage(top); read(top, 0);
-    for (let index = 0; index < queue.length; index++) {
-      if (index >= 200) throw new MoodleError('course_limit', 'Há categorias demais para esta consulta.');
-      // Só a visão padrão da categoria lista as subcategorias; com "browse=courses" vêm apenas as disciplinas.
-      const overview = await this.http.text(`/course/index.php?categoryid=${queue[index]}`); requirePage(overview); read(overview, 0);
-      for (let page = 0; page < 20; page++) {
-        const html = await this.http.text(`/course/index.php?categoryid=${queue[index]}&browse=courses&perpage=100&page=${page}`); requirePage(html);
-        if (!read(html, page)) break;
-        if (page === 19) throw new MoodleError('course_limit', 'Há disciplinas demais para esta consulta.');
-      }
-    }
-    return [...result.values()].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
   }
 }

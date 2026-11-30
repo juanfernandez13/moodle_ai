@@ -7,11 +7,16 @@ import type { Fields, MoodleForm } from './forms.ts';
 import { readForm, requirePage, setChoice, submitButton } from './forms.ts';
 import { MoodleError } from './http.ts';
 
-type ReadTarget = { target: DateTarget; form: MoodleForm; path: string; fingerprint: string };
+type ReadTarget = { target: DateTarget; form: MoodleForm; dependencies: Dependencies; path: string; fingerprint: string };
 export type DateOperation = { kind: 'dates'; hash: string; courseId: number; plan: DatePlan; timezone: string; snapshots: ReadTarget[] };
 export type DateResult = { id: string; title: string; status: 'applied' | 'error' | 'unknown' | 'not_applied'; message: string };
 type Issue = { code: string; message: string };
 const native: Partial<Record<DateTarget['kind'], [string, string]>> = { assignment: ['allowsubmissionsfromdate', 'duedate'], quiz: ['timeopen', 'timeclose'] };
+// The activity's own optional dates that a restriction-only target (forum) has turned off: its restriction is what counts.
+const ownDates = ['duedate', 'cutoffdate'];
+const ratingDates = /^assesstime(start|finish)\[/;
+const dateParts = ['day', 'month', 'year', 'hour', 'minute'];
+const restrictionOnly = (kind: DateTarget['kind']) => kind === 'forum';
 const normalized = (value: string) => value.replace(/\s+/g, ' ').trim().slice(0, 200);
 const jsonHash = (value: unknown) => hash256(new TextEncoder().encode(JSON.stringify(value)));
 
@@ -59,8 +64,66 @@ function dateConditions(value: string | undefined): { opensAt?: string; closesAt
   const open = dates.find(date => date.direction === '>='), close = dates.find(date => date.direction === '<');
   return { ...(open ? { opensAt: new Date(open.timestamp * 1000).toISOString() } : {}), ...(close ? { closesAt: new Date(close.timestamp * 1000).toISOString() } : {}) };
 }
-function semantic(form: MoodleForm): [string, string][] {
-  const entries = form.fields.pairs.filter(([name]) => name !== 'sesskey' && !name.startsWith('mform_') && !name.endsWith('[itemid]') && !['introattachments', 'files', 'filemanager_sebconfigfile'].includes(name));
+function turnOffDate(fields: Fields, prefix: string): void {
+  // A browser posts nothing for an un-ticked optional date (Moodle reads "enabled" with isset), so the whole selector is dropped.
+  const own = new Set([`${prefix}[enabled]`, ...dateParts.map(part => `${prefix}[${part}]`)]);
+  fields.pairs = fields.pairs.filter(([name]) => !own.has(name));
+}
+// Moodle's form script ("M.form.initFormDependencies") lists, per controlling field, which fields are disabled or hidden
+// for which value: { controller: { condition: { value: { "0" | "1": [field names] } | [[field names]] } } }.
+type Dependencies = Record<string, unknown>;
+function readDependencies(html: string, formId: string | undefined): Dependencies {
+  if (!formId) return {};
+  const marker = `initFormDependencies(Y, ${JSON.stringify(formId)},`, at = html.indexOf(marker);
+  if (at < 0) return {};
+  const start = html.indexOf('{', at + marker.length);
+  let depth = 0, quoted = false;
+  for (let index = start; start >= 0 && index < html.length; index++) {
+    const char = html[index];
+    if (quoted) { if (char === '\\') index++; else if (char === '"') quoted = false; continue; }
+    if (char === '"') quoted = true;
+    else if (char === '{') depth++;
+    else if (char === '}' && --depth === 0) {
+      try { const parsed: unknown = JSON.parse(html.slice(start, index + 1)); return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed as Dependencies : {}; }
+      catch { return {}; }
+    }
+  }
+  return {};
+}
+const entriesOf = (value: unknown): [string, unknown][] => typeof value === 'object' && value !== null ? Object.entries(value) : [];
+// Day/month/year/hour/minute fields that the form itself disables right now. Moodle draws a disabled date with the
+// current time, so those fields change on every read and only mean something while the date is on. Only conditions
+// that can be evaluated with certainty count; anything else keeps its fields in the comparison.
+// Only the "disable" lists count (key "0" / first position). A "hide" list (key "1") leaves the field enabled, so a
+// browser still posts it and Moodle saves it; the one exception is the forum rating period (assesstimestart and
+// assesstimefinish, governed by assessed / ratingtime), which Moodle zeroes while it is hidden.
+function disabledDateFields(form: MoodleForm, dependencies: Dependencies): Set<string> {
+  const names = new Set<string>();
+  const isPart = (name: string) => dateParts.some(part => name.endsWith(`[${part}]`));
+  for (const name of form.controls.keys()) {
+    const prefix = /^(.+)\[enabled\]$/.exec(name)?.[1];
+    if (prefix !== undefined && form.fields.get(name) !== '1') for (const part of dateParts) names.add(`${prefix}[${part}]`);
+  }
+  for (const [controller, conditions] of entriesOf(dependencies)) {
+    const current = form.fields.get(controller), checkbox = form.controls.get(controller)?.type === 'checkbox';
+    const checked = checkbox && current !== undefined && current !== '0';
+    for (const [condition, values] of entriesOf(conditions)) for (const [value, kinds] of entriesOf(values)) {
+      const locked = condition === 'notchecked' ? checkbox ? !checked : undefined
+        : condition === 'checked' ? checkbox ? checked : undefined
+        : condition === 'eq' ? current === undefined || checkbox ? undefined : current === value
+        : condition === 'neq' ? current === undefined || checkbox ? undefined : current !== value
+        : undefined;
+      if (locked) for (const [kind, list] of entriesOf(kinds)) if (Array.isArray(list)) for (const name of list) {
+        if (typeof name !== 'string' || !isPart(name)) continue;
+        if (kind === '0' || (ratingDates.test(name) && (controller === 'assessed' || controller === 'ratingtime'))) names.add(name);
+      }
+    }
+  }
+  return names;
+}
+function semantic(form: MoodleForm, dependencies: Dependencies): [string, string][] {
+  const disabled = disabledDateFields(form, dependencies);
+  const entries = form.fields.pairs.filter(([name]) => name !== 'sesskey' && !name.startsWith('mform_') && !name.endsWith('[itemid]') && !['introattachments', 'files', 'filemanager_sebconfigfile'].includes(name) && !disabled.has(name));
   // Stable sort groups fields by name while retaining every value and its order within that field.
   return entries.map(([name, original]): [string, string] => {
     let value = original;
@@ -86,7 +149,13 @@ async function readTarget(client: MoodleClient, target: DateTarget, timezone: st
   const enriched: DateTarget = { id: target.id, kind: target.kind, sectionIndex: target.sectionIndex, title: normalized(title), availability };
   if (current.opensAt) enriched.opensAt = current.opensAt;
   if (current.closesAt) enriched.closesAt = current.closesAt;
-  return { target: enriched, form, path, fingerprint: await jsonHash(semantic(form)) };
+  const dependencies = readDependencies(html, load(html)(target.kind === 'section' ? 'form:has([name="_qf__editsection_form"])' : 'form:has([name="coursemodule"])').first().attr('id'));
+  return { target: enriched, form, dependencies, path, fingerprint: await jsonHash(semantic(form, dependencies)) };
+}
+function forumNotice(title: string, due: boolean, cutoff: boolean): string {
+  const rest = 'O fórum abre e fecha pela restrição de acesso.';
+  if (due && cutoff) return `A data de entrega e a data limite de “${title}” serão desligadas. ${rest}`;
+  return `A ${due ? 'data de entrega' : 'data limite'} de “${title}” será desligada. ${rest}`;
 }
 export async function readCourse(client: MoodleClient, courseId: number, knownTimezone?: string): Promise<{ course: { id: number; title: string }; targets: DateTarget[]; snapshots: ReadTarget[]; timezone: string; issues: Issue[] }> {
   const html = await client.http.text(`/course/view.php?id=${courseId}`); requirePage(html);
@@ -118,7 +187,9 @@ export async function readCourse(client: MoodleClient, courseId: number, knownTi
   const snapshots: ReadTarget[] = [];
   for (const target of targets) {
     const snapshot = await readTarget(client, target, timezone); snapshots.push(snapshot);
-    if (snapshot.form.fields.get('cutoffdate[enabled]') === '1') issues.push({ code: 'preserved_cutoff', message: `O prazo de corte adicional de “${target.title}” será preservado. Confira se ele permite o período planejado.` });
+    if (restrictionOnly(target.kind)) {
+      if (ownDates.some(prefix => snapshot.form.fields.get(`${prefix}[enabled]`) === '1')) issues.push({ code: 'forum_own_dates_off', message: forumNotice(target.title, snapshot.form.fields.get('duedate[enabled]') === '1', snapshot.form.fields.get('cutoffdate[enabled]') === '1') });
+    } else if (snapshot.form.fields.get('cutoffdate[enabled]') === '1') issues.push({ code: 'preserved_cutoff', message: `O prazo de corte adicional de “${target.title}” será preservado. Confira se ele permite o período planejado.` });
   }
   return { course: { id: courseId, title: normalized($('h1').first().text()) || `Disciplina ${courseId}` }, targets: snapshots.map(snapshot => snapshot.target), snapshots, timezone, issues };
 }
@@ -137,6 +208,7 @@ export async function previewDates(client: MoodleClient, courseId: number, input
 function changedFields(snapshot: ReadTarget, after: DatePlan['changes'][number]['after'], timezone: string): Fields {
   const fields = snapshot.form.fields.clone(), names = native[snapshot.target.kind];
   if (names) { writeDate(snapshot.form, fields, names[0], after.opensAt, timezone); if (after.closesAt) writeDate(snapshot.form, fields, names[1], after.closesAt, timezone); }
+  if (restrictionOnly(snapshot.target.kind)) for (const prefix of ownDates) if (fields.get(`${prefix}[enabled]`) === '1') turnOffDate(fields, prefix);
   if (after.availability !== undefined) fields.set('availabilityconditionsjson', typeof after.availability === 'string' ? after.availability : JSON.stringify(after.availability));
   return fields;
 }
@@ -154,7 +226,7 @@ export async function confirmDates(client: MoodleClient, operation: DateOperatio
       const latest = await readTarget(client, snapshot.target, operation.timezone);
       if (latest.fingerprint !== snapshot.fingerprint) { results.push({ ...base, status: 'not_applied', message: 'Este alvo mudou desde a revisão; o envio foi interrompido.' }); stop = true; continue; }
       const fields = changedFields(latest, change.after, operation.timezone);
-      const expected = semantic({ ...latest.form, fields });
+      const expected = semantic({ ...latest.form, fields }, latest.dependencies);
       submitButton(latest.form, fields, ['submitbutton', 'submitbutton2']);
       sent = true;
       const response = await client.http.post(latest.form.action || latest.path, fields.pairs);
@@ -163,7 +235,7 @@ export async function confirmDates(client: MoodleClient, operation: DateOperatio
       requirePage(response);
       const verified = await readTarget(client, snapshot.target, operation.timezone);
       // Compare native dates, every restriction and the preserved nonvolatile fields.
-      const actual = semantic(verified.form);
+      const actual = semantic(verified.form, verified.dependencies);
       if (JSON.stringify(actual) !== JSON.stringify(expected)) {
         results.push({ ...base, status: 'unknown', message: 'O Moodle respondeu, mas a releitura divergiu do plano ou de outros campos. Verifique o estado efetivo antes de continuar.' }); stop = true;
       } else results.push({ ...base, status: 'applied', message: 'Datas aplicadas e conferidas por releitura no Moodle.' });

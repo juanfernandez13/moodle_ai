@@ -1,6 +1,10 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import type { DragEvent as ReactDragEvent, ReactNode } from "react";
+import type {
+  DragEvent as ReactDragEvent,
+  MouseEvent as ReactMouseEvent,
+  ReactNode,
+} from "react";
 import {
   CloudUpload,
   Eye,
@@ -45,6 +49,19 @@ function FileName({ name }: { name: string }) {
       {extension && <span className="entry-file-ext">{extension}</span>}
     </span>
   );
+}
+
+/* --- Clicar na área abre a janela de escolher arquivos ---
+   Só o que não é um controle: botões, links, campos, a janela "Ver" (que mora dentro da área) e as linhas de arquivo
+   fazem o próprio trabalho. O botão de verdade continua sendo o caminho do teclado. O clique que o próprio campo recebe
+   de input.click() sobe até aqui e é ignorado (o alvo é o campo). */
+const OWN_CLICK = "button, a, input, label, dialog, .entry-file";
+function pickerOnClick(input: { current: HTMLInputElement | null }) {
+  return (event: ReactMouseEvent<HTMLElement>) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest(OWN_CLICK)) return;
+    input.current?.click();
+  };
 }
 
 /* --- Arrastar e soltar --- */
@@ -187,6 +204,7 @@ export function MatrixRow({
       data-filled={file !== undefined}
       data-dragging={dragging}
       data-drop={file ? "Solte para trocar" : "Solte a Matriz"}
+      onClick={pickerOnClick(inputRef)}
       {...dropProps}
     >
       {/* O título fica no alto, à esquerda, como em Tarefas e Quizzes; o formato aceito vem logo ao lado. */}
@@ -403,6 +421,7 @@ export function DropZone({
       data-dragging={dragging}
       data-filled={count > 0}
       data-drop="Solte para adicionar"
+      onClick={pickerOnClick(inputRef)}
       {...dropProps}
     >
       <div className="entry-zone-head">

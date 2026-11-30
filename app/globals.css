@@ -1027,6 +1027,49 @@ hr {
 .error-banner {
   border-color: var(--error);
 }
+/* O aviso na voz da coruja: a cabeça dela ao lado e o recado num balão, com a ponta virada para ela. */
+.status-banner.owl-notice {
+  position: relative;
+  align-items: center;
+  gap: 12px;
+  margin-left: 48px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  color: var(--text);
+}
+.owl-notice-face {
+  position: absolute;
+  left: -48px;
+  bottom: 0;
+  width: 36px;
+  height: 36px;
+}
+.status-banner.owl-notice::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  bottom: 12px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-left: 1px solid;
+  border-bottom: 1px solid;
+  border-color: inherit;
+  rotate: 45deg;
+}
+.owl-notice[data-tone="error"] {
+  border-color: var(--error);
+}
+.owl-notice[data-tone="error"] > .owl-notice-sign {
+  color: var(--error);
+}
+.owl-notice[data-tone="done"] > .owl-notice-sign {
+  color: var(--action);
+}
+.status-banner.owl-notice > .owl-notice-text {
+  flex: 1;
+  min-width: 0;
+}
 .preserve-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

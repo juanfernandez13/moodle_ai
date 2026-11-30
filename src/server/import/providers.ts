@@ -308,7 +308,7 @@ export async function interpretWithProvider(
   if (
     documents
       .flatMap((document) => document.assets)
-      .reduce((total, asset) => total + asset.bytes.length, 0) >
+      .reduce((total, asset) => total + (asset.bytes?.length ?? 0), 0) >
     16 * 1024 * 1024
   )
     throw new ImportError(
@@ -342,22 +342,27 @@ export async function interpretWithProvider(
         attachments: document.assets.map((asset) => ({
           id: asset.id,
           name: asset.name,
-          size: asset.bytes.length,
+          size: asset.size,
           mediaType: asset.mediaType,
         })),
       })),
     );
-  const assets = documents.flatMap((document) => document.assets);
+  // Só as figuras que vieram com os bytes: as que o navegador não mandou seguem como referência, no texto.
+  const images = documents.flatMap((document) =>
+    document.assets.flatMap((asset) =>
+      asset.bytes ? [{ mediaType: asset.mediaType, bytes: asset.bytes }] : [],
+    ),
+  );
   // Sem imagens o conteúdo é só o texto: é o que todo servidor compatível entende; com imagens vai em partes.
   const content =
-    assets.length === 0
+    images.length === 0
       ? data
       : [
           { type: "text", text: data },
-          ...assets.map((asset) => ({
+          ...images.map((image) => ({
             type: "image_url",
             image_url: {
-              url: `data:${asset.mediaType};base64,${Buffer.from(asset.bytes).toString("base64")}`,
+              url: `data:${image.mediaType};base64,${Buffer.from(image.bytes).toString("base64")}`,
             },
           })),
         ];

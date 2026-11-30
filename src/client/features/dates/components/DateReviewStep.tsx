@@ -12,8 +12,10 @@ import { DateBackLink } from "./DateBackLink.tsx";
 import { DatePreviewTable } from "./DatePreviewTable.tsx";
 
 /** Step 4: the before and after, the sentence that nothing changed yet, and the one button that changes Moodle. */
+const MAX_NOTICES = 3;
 export function DateReviewStep({
   plan,
+  notices,
   courseTitle,
   demo,
   busy,
@@ -22,6 +24,7 @@ export function DateReviewStep({
   onUseMoodle,
 }: {
   plan: DatePlan;
+  notices: string[];
   courseTitle: string;
   demo: boolean;
   busy: boolean;
@@ -39,6 +42,14 @@ export function DateReviewStep({
           </p>
         )}
         <DatePreviewTable plan={plan} />
+        {notices.length > 0 && (
+          <ul className="dw-notices" aria-live="polite">
+            {notices.slice(0, MAX_NOTICES).map((notice) => (
+              <li key={notice}>{notice}</li>
+            ))}
+            {notices.length > MAX_NOTICES && <li>e mais {notices.length - MAX_NOTICES}</li>}
+          </ul>
+        )}
         <p className="dw-note">
           <Info size={22} aria-hidden="true" />
           {demo ? "É só um teste. Nada vai para o Moodle." : "Nada mudou ainda no Moodle."}

@@ -10,8 +10,29 @@ import { checkUploadLimits } from "../../../../shared/upload-limits.ts";
 import { captureProvenance, importProvenanceSchema, sourcePreviewSchema } from "../../../provenance.ts";
 import type { CourseTransfers } from "./use-course-transfers.ts";
 import type { CourseDialogs } from "./use-course-dialogs.ts";
-import { apiFile, safeIssue, projectIssues, issueLines } from "../helpers.ts";
+import {
+  apiFile,
+  safeIssue,
+  projectIssues,
+  issueLines,
+  nameSources,
+} from "../helpers.ts";
 import { workspaceSession } from "../workspace-session.ts";
+import type { ReadFiles } from "../read-files.ts";
+
+/** Um aviso escrito para a pessoa: é o único tipo de erro cujo texto vai para a tela. */
+class Notice extends Error {}
+const TRY_AGAIN = "Não deu certo. O que você escolheu continua aqui. Tente de novo.";
+/** O que dizer quando o servidor responde algo que não é a resposta da aplicação (uma página de erro, um corte). */
+function serverTrouble(status: number): string {
+  if (status === 413)
+    return "Os arquivos juntos são grandes demais para um envio. Envie menos arquivos de cada vez.";
+  if (status === 504 || status === 408)
+    return "A leitura demorou demais e foi interrompida. Tente de novo, com menos arquivos.";
+  if (status === 429)
+    return "Muitos pedidos em pouco tempo. Espere um minuto e tente de novo.";
+  return "O servidor não respondeu direito. Espere um pouco e tente de novo.";
+}
 
 type Options = Pick<
   CourseTransfers,
@@ -38,6 +59,14 @@ export interface TabKey {
   baseUrl: string;
 }
 export type TabKeys = Partial<Record<AiProvider, TabKey>>;
+/** As abas da entrada. */
+export type EntryMode = "files" | "manual" | "json" | "quizzes";
+/** Os arquivos escolhidos em cada área. */
+export interface SelectedFiles {
+  planning: File[];
+  tasks: File[];
+  quizzes: File[];
+}
 /** O que a IA respondeu sobre a chave: "invalid" (não funcionou) ou "missing" (a IA escolhida está sem chave). */
 export type AiProblem = "" | "invalid" | "missing";
 /** Respostas do servidor que são sobre a chave, não sobre o documento: o aviso fica no cartão da IA. */
@@ -58,17 +87,13 @@ export function useCourseImport({
   setError,
   setMessage
 }: Options) {
-  const [entry, setEntry] = useState<"files" | "manual" | "json" | "quizzes">(
-    "files",
-  );
+  const [entry, setEntry] = useState<EntryMode>(() => workspaceSession.entry);
   const [name, setName] = useState("");
   const [firstSection, setFirstSection] = useState("Unidade 1");
   const [jsonText, setJsonText] = useState("");
-  const [selectedFiles, setSelectedFiles] = useState<{
-    planning: File[];
-    tasks: File[];
-    quizzes: File[];
-  }>({ planning: [], tasks: [], quizzes: [] });
+  const [selectedFiles, setSelectedFiles] = useState<SelectedFiles>(
+    () => workspaceSession.files,
+  );
   const profile = DEFAULT_PROFILE;
   // null: ainda não há IA escolhida. A entrada escolhe sozinha a primeira que já tem chave, se houver.
   const [provider, setProvider] = useState<AiProvider | null>(
@@ -86,7 +111,13 @@ export function useCourseImport({
   useEffect(() => {
     setAiProblem("");
   }, [provider, keys]);
-  const [pasteText, setPasteText] = useState("");
+  const [pasteText, setPasteText] = useState(() => workspaceSession.pasteText);
+  // O que foi escolhido fica guardado na aba: trocar de ferramenta e voltar encontra tudo como estava.
+  useEffect(() => {
+    workspaceSession.files = selectedFiles;
+    workspaceSession.entry = entry;
+    workspaceSession.pasteText = pasteText;
+  }, [selectedFiles, entry, pasteText]);
   function importJson(trigger: HTMLElement) {
     proposalTrigger.current = trigger;
     try {
@@ -163,6 +194,9 @@ export function useCourseImport({
     const typedBaseUrl = tabKey?.baseUrl.trim() ?? "";
     try {
       let response: Response;
+      // Os arquivos são lidos aqui, no navegador: para o servidor vai só o conteúdo. Os arquivos e as figuras ficam
+      // com a tela, que os guarda no projeto.
+      let read: ReadFiles | null = null;
       if (textOnly)
         response = await fetch("/api/interpret", {
           method: "POST",
@@ -178,22 +212,36 @@ export function useCourseImport({
           signal: abort.signal,
         });
       else {
-        const data = new FormData();
-        for (const file of sent) data.append("files", file);
-        if (quizzesOnly) data.set("mode", "quizzes");
-        data.set("profile", profile);
-        data.set("provider", provider);
-        if (typedKey) data.set("apiKey", typedKey);
-        if (typedModel) data.set("model", typedModel);
-        if (typedBaseUrl) data.set("baseUrl", typedBaseUrl);
-        response = await fetch("/api/import", {
+        const { readFiles, ReadProblem } = await import("../read-files.ts");
+        try {
+          read = await readFiles(sent, abort.signal);
+        } catch (failure) {
+          if (failure instanceof ReadProblem) throw new Notice(failure.message);
+          throw failure;
+        }
+        response = await fetch("/api/import/extracted", {
           method: "POST",
-          body: data,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            documents: read.payload.documents,
+            ...(quizzesOnly ? { mode: "quizzes" } : {}),
+            profile,
+            provider,
+            ...(typedKey ? { apiKey: typedKey } : {}),
+            ...(typedModel ? { model: typedModel } : {}),
+            ...(typedBaseUrl ? { baseUrl: typedBaseUrl } : {}),
+          }),
           signal: abort.signal,
         });
       }
-      const value: unknown = await response.json();
-      const envelope = z
+      // Uma página de erro do servidor não é JSON: a pessoa lê uma frase, nunca o texto do erro de leitura.
+      let value: unknown;
+      try {
+        value = JSON.parse(await response.text());
+      } catch {
+        throw new Notice(serverTrouble(response.status));
+      }
+      const parsed = z
         .object({
           ok: z.boolean(),
           issues: z.array(safeIssue),
@@ -203,10 +251,22 @@ export function useCourseImport({
           provenance: importProvenanceSchema.optional(),
           preview: z.array(sourcePreviewSchema).optional(),
         })
-        .parse(value);
+        .safeParse(value);
+      if (!parsed.success) throw new Notice(serverTrouble(response.status));
+      const envelope = parsed.data;
+      // Os avisos sobre um arquivo passam a dizer o nome dele, em vez do lugar escrito para a máquina.
+      const issues = nameSources(
+        envelope.issues,
+        new Map([
+          ...(envelope.preview ?? []).map(
+            (entry) => [entry.sourceId, entry.name] as const,
+          ),
+          ...(read?.sources ?? []).map((file) => [file.id, file.name] as const),
+        ]),
+      );
       if (!response.ok || !envelope.ok) {
         // A chave recusada tem lugar próprio, no cartão da IA, com o botão para trocá-la; o resto vai para o aviso do alto.
-        const keyProblem = envelope.issues
+        const keyProblem = issues
           .map((issue) => KEY_PROBLEMS[issue.code])
           .find(Boolean);
         if (keyProblem) {
@@ -214,14 +274,14 @@ export function useCourseImport({
           return;
         }
         setError(
-          issueLines(envelope.issues) ||
+          issueLines(issues) ||
             "Não reconhecemos este documento. Tente outro arquivo.",
         );
         return;
       }
       const draft = validateDraft(envelope.draft);
       if (!draft.valid)
-        throw new Error("A proposta recebida não atende ao contrato da disciplina.");
+        throw new Notice("A IA devolveu uma disciplina incompleta. Tente de novo.");
       const convert = (file: z.infer<typeof apiFile>): ProjectFile => ({
         id: file.id,
         name: file.name,
@@ -230,14 +290,12 @@ export function useCourseImport({
       });
       const next = createProject();
       next.draft = draft.draft;
-      next.assets = (envelope.assets ?? []).map(convert);
-      next.sources = (envelope.sources ?? []).map(convert);
+      next.assets = read?.assets ?? (envelope.assets ?? []).map(convert);
+      next.sources = read?.sources ?? (envelope.sources ?? []).map(convert);
       next.profiles.importProfile = profile;
       next.profiles.provider = provider;
       if (!envelope.provenance || !envelope.preview)
-        throw new Error(
-          "A proposta não informou a rastreabilidade e a prévia das fontes.",
-        );
+        throw new Notice("A IA devolveu uma disciplina incompleta. Tente de novo.");
       next.provenance = captureProvenance(
         next.draft,
         envelope.provenance,
@@ -246,7 +304,21 @@ export function useCourseImport({
       validateProject(next);
       setProposal({
         project: next,
-        issues: envelope.issues,
+        issues: [
+          ...issues,
+          // As figuras continuam na disciplina; só não couberam no pedido, e a IA as colocou pelo texto em volta.
+          ...(read && read.payload.imagesLeftOut > 0
+            ? [
+                {
+                  code: "images_not_shown",
+                  path: "$",
+                  severity: "warning" as const,
+                  message:
+                    "As figuras eram grandes demais para a IA ver. Confira se cada uma ficou no lugar certo.",
+                },
+              ]
+            : []),
+        ],
         preview: (envelope.preview ?? []).map((entry) => ({
           name: entry.name,
           blocks: entry.blocks,
@@ -256,9 +328,10 @@ export function useCourseImport({
       setError(
         abort.signal.aborted
           ? "Envio cancelado. Seus arquivos foram mantidos."
-          : failure instanceof Error
+          : failure instanceof Notice
             ? failure.message
-            : "Não deu certo. O que você escolheu foi mantido.",
+            : // Sem rede, erro do navegador ou algo que não previmos: uma frase só, nunca o texto técnico.
+              TRY_AGAIN,
       );
     } finally {
       setBusy(null);

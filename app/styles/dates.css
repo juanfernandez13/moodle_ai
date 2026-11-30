@@ -260,7 +260,8 @@
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 6px;
   min-height: calc(var(--ctl) - 8px);
   padding: 0 8px;
   border: 0;
@@ -269,10 +270,25 @@
   color: var(--action);
   font-size: 0.8125rem;
   font-weight: 400;
+  /* Linha sem folga: o ícone e a palavra se centram na mesma altura. */
+  line-height: 1;
 }
 .application .dw-reveal svg {
+  display: block;
+  flex: none;
   width: 15px;
   height: 15px;
+}
+/* A caixa da palavra vira só a altura das minúsculas (a palavra é quase toda minúscula), e não a da linha: o meio
+   das letras passa a ser o meio do ícone. Pela altura das maiúsculas o ícone ficava um pouco acima da palavra. */
+.dw-reveal-text {
+  display: block;
+  line-height: 1;
+}
+@supports (text-box: trim-both ex alphabetic) {
+  .dw-reveal-text {
+    text-box: trim-both ex alphabetic;
+  }
 }
 .application .dw-reveal:hover {
   background: var(--selected);
@@ -343,6 +359,19 @@
 }
 .dw-search {
   max-width: 360px;
+}
+/* Vazia, a região "aria-live" continua na árvore de acessibilidade (sem display: none), mas não ocupa lugar na tela. */
+.dw-find:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.dw-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
 .dw-search-box {
   position: relative;
@@ -687,6 +716,15 @@
   gap: 8px;
   margin: 0;
   font-size: 0.875rem;
+}
+.dw-notices {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  line-height: 1.35;
 }
 .dw-note > svg {
   width: 16px;

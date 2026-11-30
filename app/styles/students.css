@@ -746,8 +746,23 @@
   flex: 1 1 320px;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 8px;
   min-width: 0;
+}
+/* O campo, o "+" e a conta ficam juntos numa peça só: quando as etiquetas enchem a linha, a peça vai inteira para a
+   de baixo e nunca se parte. */
+.stu-course-tail {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.stu-course-tail .stu-courses-help {
+  flex: none;
+  white-space: nowrap;
 }
 .stu-courses-label,
 .stu-courses-help {
@@ -762,8 +777,9 @@
 .stu-course-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
+  max-width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -808,11 +824,14 @@
 .students-panel .stu-course-add {
   flex-direction: row;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
 }
 .students-panel .stu-course-add input {
+  flex: 1 1 auto;
   width: 170px;
+  min-width: 96px;
   min-height: var(--ctl-sm);
   padding-block: 2px;
   font-size: 0.8125rem;
@@ -1232,6 +1251,9 @@
   }
   .stu-courses {
     flex-basis: 100%;
+  }
+  .stu-course-tail {
+    flex: 1 1 100%;
   }
   .students-panel .stu-course-add {
     flex: 1 1 auto;

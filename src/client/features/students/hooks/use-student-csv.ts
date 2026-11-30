@@ -88,6 +88,13 @@ export function useStudentCsv({
     setOptions(next);
   }
   function changeDestinations(next: string[]) {
+    // A mesma lista (por exemplo, escolher no Moodle a disciplina que já estava na planilha) não muda nada: o arquivo
+    // preparado continua valendo e a pessoa não é mandada de volta para conferir.
+    if (
+      next.length === destinations.length &&
+      next.every((name, index) => name === destinations[index])
+    )
+      return;
     onInvalidate();
     setDestinations(next);
   }

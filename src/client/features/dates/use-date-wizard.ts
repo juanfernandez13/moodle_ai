@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useCourseSearch } from "../moodle/hooks/use-course-search.ts";
+import type { MoodleCourse } from "../moodle/types.ts";
 import {
   friendlyMessage,
   nextMonday,
@@ -21,7 +23,7 @@ const UNKNOWN_RESULT =
 
 /**
  * Screen flow on top of the planner: which step shows, what the step list allows and the automatic moves
- * between steps (connected -> courses, chosen course -> its dates). Moodle-changing rules stay in the planner.
+ * between steps (connected -> course search, chosen course -> its dates). Moodle-changing rules stay in the planner.
  */
 export function useDateWizard() {
   const planner = useDatePlanner();
@@ -42,7 +44,9 @@ export function useDateWizard() {
   const sessionKey = authenticated
     ? `${moodle.status?.connectedUrl ?? ""}|${moodle.status?.name ?? ""}`
     : "";
-  const [askedKey, setAskedKey] = useState("");
+  // The course search starts empty and only asks Moodle once something worth searching is typed: nothing loads on login.
+  const courseSearch = useCourseSearch(moodle.searchCourses);
+  const [picked, setPicked] = useState<MoodleCourse | null>(null);
   const wasConnected = useRef(false);
   const leaving = useRef(false);
   const [dropped, setDropped] = useState(false);
@@ -74,29 +78,22 @@ export function useDateWizard() {
     if (planner.error && authenticated && !demo) void moodle.refresh();
   }, [planner.error]);
 
-  // The course list loads by itself once per connection.
+  // A search and a pick belong to one connection: another account or another Moodle starts clean.
   useEffect(() => {
-    if (!authenticated) {
-      if (askedKey) setAskedKey("");
-      return;
-    }
-    if (demo || pane !== "course" || askedKey === sessionKey) return;
-    setAskedKey(sessionKey);
-    void moodle.loadCourses();
-  }, [authenticated, demo, pane, sessionKey, askedKey]);
+    courseSearch.reset();
+    setPicked(null);
+  }, [sessionKey]);
 
   // The course being changed is named again on the review page: that is the last look before Moodle changes.
-  const courseTitle = demo
-    ? ""
-    : (moodle.courses.find((course) => course.id === courseId)?.title ?? "");
-  const loadingCourses = moodle.busy && moodle.courses.length === 0;
-  const coursesLoaded = authenticated && askedKey === sessionKey && !moodle.busy;
+  const courseTitle =
+    !demo && picked && picked.id === courseId ? picked.title : "";
 
-  function pickCourse(id: number) {
+  function pickCourse(course: MoodleCourse) {
     if (busy || moodle.busy) return;
-    if (id !== courseId) planner.selectCourse(id);
+    if (course.id !== courseId) planner.selectCourse(course.id);
     else if (summary) return;
-    void planner.readTargets(id);
+    setPicked(course);
+    void planner.readTargets(course.id);
   }
 
   /** After a result: back to the course list with nothing chosen, so the next course starts clean. */
@@ -164,8 +161,7 @@ export function useDateWizard() {
     summary,
     authenticated,
     courseTitle,
-    loadingCourses,
-    coursesLoaded,
+    courseSearch,
     applying,
     dropped,
     signOut,

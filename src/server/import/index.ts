@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { validateDraft } from "../../domain/course/index.ts";
+import { sourceBlockSchema } from "../../shared/import/source-blocks.ts";
 import { hash256, ArchiveError } from "../../shared/archive.ts";
 import {
   UPLOAD_MESSAGES,
@@ -19,7 +20,6 @@ import {
   abortIfNeeded,
   issue,
   blockText,
-  type DocumentInput,
   type ExtractedDocument,
   type ImportDependencies,
   type ImportIssue,
@@ -135,18 +135,33 @@ function batchLimitProblem(documents: ExtractedDocument[]): string | null {
   if (assets.length > IMPORT_LIMITS.maxAssets)
     return `Os documentos juntos têm mais de ${IMPORT_LIMITS.maxAssets} imagens. Divida a importação.`;
   if (
-    assets.reduce((total, asset) => total + asset.bytes.length, 0) >
+    assets.reduce((total, asset) => total + asset.size, 0) >
     IMPORT_LIMITS.maxArchiveTotalBytes
   )
     return `As imagens dos documentos juntos passam de ${formatMegabytes(IMPORT_LIMITS.maxArchiveTotalBytes)}. Divida a importação.`;
   return null;
 }
-const portable = (input: DocumentInput): PortableFile => ({
-  id: input.id,
-  name: input.name,
-  mediaType: input.mediaType,
-  base64: Buffer.from(input.bytes).toString("base64"),
-});
+/** Os arquivos que voltam à tela. Os que o navegador não mandou ficam de fora: a tela já os tem. */
+const portable = (
+  files: readonly {
+    id: string;
+    name: string;
+    mediaType: string;
+    bytes?: Uint8Array;
+  }[],
+): PortableFile[] =>
+  files.flatMap((file) =>
+    file.bytes
+      ? [
+          {
+            id: file.id,
+            name: file.name,
+            mediaType: file.mediaType,
+            base64: Buffer.from(file.bytes).toString("base64"),
+          },
+        ]
+      : [],
+  );
 function imageOccurrences(
   value: unknown,
 ): { id: string; attachmentId: string }[] {
@@ -352,7 +367,7 @@ function verifyInterpretation(
             (asset) =>
               asset.id === attachment.id &&
               asset.name === attachment.name &&
-              asset.bytes.length === attachment.size &&
+              asset.size === attachment.size &&
               asset.mediaType === attachment.mediaType,
           ),
       )
@@ -373,8 +388,8 @@ function verifyInterpretation(
     return {
       ok: true,
       draft: validation.draft,
-      assets: assets.map(portable),
-      sources: documents.map(portable),
+      assets: portable(assets),
+      sources: portable(documents),
       issues,
       preview,
       provenance: {
@@ -456,6 +471,176 @@ export async function importDocuments(
         blocks: document.blocks,
       })),
     );
+  }
+}
+
+const identifier = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/);
+const extractedSchema = z.strictObject({
+  documents: z
+    .array(
+      z.strictObject({
+        id: documentSchema.shape.id,
+        name: documentSchema.shape.name,
+        mediaType: documentSchema.shape.mediaType,
+        blocks: z
+          .array(sourceBlockSchema)
+          .min(1)
+          .max(IMPORT_LIMITS.maxSourceBlocks),
+        assets: z
+          .array(
+            z.strictObject({
+              id: identifier,
+              name: z.string().min(1).max(200),
+              mediaType: z.enum([
+                "image/png",
+                "image/jpeg",
+                "image/gif",
+                "image/webp",
+              ]),
+              size: z
+                .number()
+                .int()
+                .min(0)
+                .max(IMPORT_LIMITS.maxArchiveEntryBytes),
+              // Os bytes da figura, para a IA vê-la. Sem eles, a IA recebe só a referência.
+              base64: z.base64().optional(),
+            }),
+          )
+          .max(IMPORT_LIMITS.maxAssets),
+        issues: z
+          .array(
+            z.strictObject({
+              code: z.string().min(1).max(100),
+              path: z.string().min(1).max(1000),
+              severity: z.enum(["error", "warning"]),
+              message: z.string().min(1).max(1000),
+            }),
+          )
+          // Um aviso por fórmula, por figura: um documento grande passa fácil de algumas centenas.
+          .max(20_000),
+      }),
+    )
+    .min(1)
+    .max(IMPORT_LIMITS.maxFiles),
+  ...options,
+  mode: z.enum(["course", "quizzes"]).optional(),
+});
+/** O pedido dos documentos lidos é montado pela tela: o lugar do erro nele não diz nada à pessoa. */
+function unreadable(error: z.ZodError): ImportResult {
+  const result = invalidInput(error);
+  return {
+    ok: false,
+    issues: result.issues.map((problem) => ({
+      ...problem,
+      path: "$",
+      message:
+        "Não deu para preparar os arquivos para o envio. Tente de novo; se continuar, envie um arquivo de cada vez.",
+    })),
+  };
+}
+
+/**
+ * A mesma importação, com os documentos já lidos por quem chama. É o caminho do navegador: ele lê os arquivos (o mesmo
+ * leitor, src/shared/import/documents.ts) e manda o conteúdo, sem os arquivos em si, que não caberiam num pedido só.
+ * Os arquivos e as figuras não voltam na resposta: a tela já os tem.
+ */
+export async function importExtracted(
+  input: unknown,
+  dependencies: ImportDependencies = {},
+): Promise<ImportResult> {
+  const parsed = extractedSchema.safeParse(input);
+  if (!parsed.success) return unreadable(parsed.error);
+  const misplaced = misplacedBaseUrl(parsed.data);
+  if (misplaced) return misplaced;
+  const invalid = (message: string): ImportResult => ({
+    ok: false,
+    issues: [issue("invalid_import_input", message, "documents")],
+  });
+  if (
+    new Set(parsed.data.documents.map((document) => document.id)).size !==
+    parsed.data.documents.length
+  )
+    return {
+      ok: false,
+      issues: [
+        issue(
+          "duplicate_source_id",
+          "Cada documento precisa ter uma identidade própria.",
+        ),
+      ],
+    };
+  const documents: ExtractedDocument[] = [];
+  for (const document of parsed.data.documents) {
+    const assets = [];
+    for (const { base64, ...asset } of document.assets) {
+      const bytes =
+        base64 === undefined
+          ? undefined
+          : new Uint8Array(Buffer.from(base64, "base64"));
+      if (bytes && bytes.length !== asset.size)
+        return invalid("Uma figura chegou com o tamanho diferente do informado.");
+      assets.push({ ...asset, ...(bytes ? { bytes } : {}) });
+    }
+    if (
+      document.blocks.reduce(
+        (total, block) => total + blockText(block).length,
+        0,
+      ) > IMPORT_LIMITS.maxTextCharacters
+    )
+      return {
+        ok: false,
+        issues: [
+          issue(
+            "document_content_limit",
+            "O documento excede os limites de texto, blocos ou imagens. Divida-o em documentos menores.",
+          ),
+        ],
+      };
+    documents.push({ ...document, assets });
+  }
+  if (
+    new Set(documents.flatMap((document) => document.assets.map((asset) => asset.id)))
+      .size !== documents.reduce((total, document) => total + document.assets.length, 0)
+  )
+    return invalid("Cada figura precisa ter uma identidade própria.");
+  // Só quizzes: os documentos seguem para a IA na ordem das seções de destino, como no envio dos arquivos.
+  const placed =
+    parsed.data.mode === "quizzes" ? assignTargets(documents) : undefined;
+  const ordered = placed?.map((item) => item.file) ?? documents;
+  const preview = ordered.map((document) => ({
+    sourceId: document.id,
+    name: document.name,
+    blocks: document.blocks,
+  }));
+  try {
+    const tooMuch = batchLimitProblem(ordered);
+    if (tooMuch) throw new ImportError("document_content_limit", tooMuch);
+    const result = await interpretExtracted(
+      ordered,
+      parsed.data.profile,
+      parsed.data.provider,
+      {
+        ...dependencies,
+        ...(parsed.data.apiKey !== undefined
+          ? { apiKey: parsed.data.apiKey }
+          : {}),
+        ...(parsed.data.model !== undefined
+          ? { model: parsed.data.model }
+          : {}),
+        ...(parsed.data.baseUrl !== undefined
+          ? { baseUrl: parsed.data.baseUrl }
+          : {}),
+      },
+      parsed.data.mode ?? "course",
+      placed?.map((item) => item.target),
+    );
+    return result.ok ? { ...result, assets: [], sources: [] } : result;
+  } catch (error) {
+    return controlledError(error, preview);
   }
 }
 

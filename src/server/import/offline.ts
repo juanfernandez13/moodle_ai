@@ -82,7 +82,7 @@ export function interpretOffline(
       document.assets.map((asset) => ({
         id: asset.id,
         name: asset.name,
-        size: asset.bytes.length,
+        size: asset.size,
         mediaType: asset.mediaType,
       })),
     ),

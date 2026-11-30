@@ -84,7 +84,7 @@ const connectionPath = new URL(
 const message = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
-test("connection changes synchronously invalidate owners, including same-account login, and drop an old catalogue response", async () => {
+test("connection changes synchronously invalidate owners, including same-account login, and drop a late course lookup", async () => {
   const state = stateFixture();
   let invalidations = 0,
     resolveCourses: ((value: unknown) => void) | undefined;
@@ -110,14 +110,12 @@ test("connection changes synchronously invalidate owners, including same-account
         },
       }),
     );
-  const pending = render().loadCourses();
+  const pending = render().searchCourses("old");
   const reconnect = render().login("same", "fake", "https://same.example/");
   assert.equal(invalidations, 1);
-  assert.deepEqual(render().courses, []);
   resolveCourses!([{ id: 5, title: "Old course" }]);
-  await pending;
+  assert.equal(await pending, null);
   await reconnect;
-  assert.deepEqual(render().courses, []);
   const logout = render().logout();
   assert.equal(invalidations, 2);
   await logout;
@@ -125,11 +123,12 @@ test("connection changes synchronously invalidate owners, including same-account
   assert.equal(invalidations, 3);
 });
 
-test("status refresh and rejected catalogue requests invalidate expired or externally changed connections once", async () => {
+test("status refresh and rejected course lookups invalidate expired or externally changed connections once", async () => {
   const state = stateFixture();
   let invalidations = 0;
   let next = { ...status, name: "First account" };
-  let denied = false;
+  let denied = false,
+    timeout = false;
   const connection = publicFunction<typeof useMoodle>(
     connectionPath,
     "useMoodle",
@@ -138,7 +137,10 @@ test("status refresh and rejected catalogue requests invalidate expired or exter
       message,
       moodlePost: async () => ({ ok: true }),
       readMoodleStatus: async () => next,
-      readMoodleCourses: async () => {
+      readMoodleCourses: async (query: string, signal?: AbortSignal) => {
+        assert.equal(query, "course");
+        if (signal?.aborted) throw new Error("Cancelled");
+        if (timeout) throw new Error("Slow host");
         if (denied) throw new Error("Session expired");
         return [{ id: 5, title: "Old course" }];
       },
@@ -153,13 +155,24 @@ test("status refresh and rejected catalogue requests invalidate expired or exter
       }),
     );
   await render().refresh();
-  await render().loadCourses();
+  assert.deepEqual(await render().searchCourses("course"), [
+    { id: 5, title: "Old course" },
+  ]);
+  // A slow host is the lookup's own failure: it is reported, and the connection stays as it was.
+  timeout = true;
+  await assert.rejects(render().searchCourses("course"), /Slow host/);
+  assert.equal(invalidations, 0);
+  assert.equal(render().status?.authenticated, true);
+  // A cancelled lookup is not a failure and does not even look at the connection.
+  const cancelled = new AbortController();
+  cancelled.abort();
+  assert.equal(await render().searchCourses("course", cancelled.signal), null);
+  timeout = false;
   next = { ...next, authenticated: false };
   denied = true;
-  await render().loadCourses();
+  assert.equal(await render().searchCourses("course"), null);
   assert.equal(invalidations, 1);
   assert.equal(render().status?.authenticated, false);
-  assert.deepEqual(render().courses, []);
   assert.equal(render().busy, false);
   await render().refresh();
   assert.equal(invalidations, 1);
@@ -339,4 +352,37 @@ test("a date confirmation already sent remains locked when connection changes be
   await planner.previewMoodleDates();
   await render().confirmDates();
   assert.equal(confirmations, 1);
+});
+
+test("a lookup replaced by another tab is a silent cancel: no failure, no look at the connection", async () => {
+  const state = stateFixture();
+  let invalidations = 0,
+    statusReads = 0;
+  const connection = publicFunction<typeof useMoodle>(
+    connectionPath,
+    "useMoodle",
+    {
+      ...state.hooks,
+      message,
+      moodlePost: async () => ({ ok: true }),
+      readMoodleStatus: async () => {
+        statusReads++;
+        return status;
+      },
+      readMoodleCourses: async () => {
+        throw new DOMException("Substituída por outra busca.", "AbortError");
+      },
+    },
+  );
+  const render = () =>
+    state.render(() =>
+      connection({
+        onSessionChange() {
+          invalidations++;
+        },
+      }),
+    );
+  assert.equal(await render().searchCourses("redes"), null);
+  assert.equal(statusReads, 0);
+  assert.equal(invalidations, 0);
 });

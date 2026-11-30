@@ -8,6 +8,7 @@ import { canonicalMoodleUrl, LAB_URL } from "./url-policy.ts";
 import { previewStudents, confirmStudents } from "./students.ts";
 import type { StudentOperation } from "./students.ts";
 import { readCourse, previewDates, confirmDates } from "./dates.ts";
+import { findCourses, parseCourseQuery } from "./course-search.ts";
 import type { DateOperation } from "./dates.ts";
 
 export const LAB_PROFILE = "moodle-4.1.17-lab-ops-v1";
@@ -41,6 +42,8 @@ type Session = {
   name: string;
   expires: number;
   busy: boolean;
+  /** The lookup in flight, if any. A newer one aborts it; leaving the session aborts it too. */
+  search?: AbortController | undefined;
   operations: Map<string, Operation>;
 };
 
@@ -147,6 +150,51 @@ async function parse<T>(
   return value.data;
 }
 
+/** GET courses?q=: one Moodle request for a number or a piece of a name, none for an empty query. */
+async function lookupCourses(
+  session: Session,
+  request: Request,
+): Promise<Response> {
+  const url = new URL(request.url);
+  if (
+    [...url.searchParams.keys()].some((key) => key !== "q") ||
+    url.searchParams.getAll("q").length > 1
+  )
+    throw new MoodleError("invalid_input", "Digite o número ou o nome breve.");
+  const query = parseCourseQuery(url.searchParams.get("q"));
+  // Moodle serialises the requests of one PHP session: while a preview or a confirmation runs, a lookup would make it
+  // queue (and a confirmation could time out). The lookup waits for nothing and asks nothing.
+  if (query.kind === "none" || session.busy)
+    return response({ ok: true, courses: [] });
+  const own = new AbortController();
+  session.search?.abort();
+  session.search = own;
+  const stop = () => own.abort();
+  request.signal.addEventListener("abort", stop, { once: true });
+  try {
+    return response({
+      ok: true,
+      courses: await findCourses(session.client, query, own.signal),
+    });
+  } catch (error) {
+    // Replaced by a newer lookup, or the person left: nobody waits for this answer.
+    if (own.signal.aborted)
+      return response(
+        {
+          ok: false,
+          issues: [
+            { code: "search_replaced", message: "Outra busca tomou o lugar desta. Digite de novo." },
+          ],
+        },
+        409,
+      );
+    throw error;
+  } finally {
+    request.signal.removeEventListener("abort", stop);
+    if (session.search === own) session.search = undefined;
+  }
+}
+
 /** Process-local opaque sessions: credentials are used once and never retained. */
 export function createMoodleApi(
   config: Configuration,
@@ -170,6 +218,7 @@ export function createMoodleApi(
   const sweep = () => {
     for (const [id, session] of sessions) {
       if (session.expires <= now()) {
+        session.search?.abort();
         session.client.http.clear();
         sessions.delete(id);
       } else
@@ -213,7 +262,9 @@ export function createMoodleApi(
       session = id ? sessions.get(id) : undefined;
       if (action === "status") {
         let authenticated = false;
-        if (session && !session.busy) {
+        // While a lookup is in flight Moodle holds the session for it: a status check would queue behind it, time out
+        // and drop a session that is fine. The answer is "connected" until the lookup ends.
+        if (session && !session.busy && !session.search) {
           try {
             authenticated = await session.client.alive();
           } catch {
@@ -251,6 +302,7 @@ export function createMoodleApi(
             );
           sessions.delete(id);
           session.operations.clear();
+          session.search?.abort();
           try {
             await session.client.logout();
           } catch {
@@ -293,6 +345,7 @@ export function createMoodleApi(
           // A change of target invalidates every prior preview before credentials leave this process.
           sessions.delete(id);
           session.operations.clear();
+          session.search?.abort();
           session.client.http.clear();
           session = undefined;
           disconnected = true;
@@ -338,6 +391,9 @@ export function createMoodleApi(
           "authentication_required",
           "Conecte sua sessão Moodle para continuar.",
         );
+      // A lookup only reads, so it takes no lock: it never waits for, nor blocks, a preview or a confirmation, and typing
+      // fast never meets "busy". The newest lookup of a session replaces the one before it.
+      if (action === "courses") return await lookupCourses(session, request);
       if (session.busy)
         throw new MoodleError(
           "operation_busy",
@@ -345,8 +401,6 @@ export function createMoodleApi(
         );
       session.busy = true;
       locked = true;
-      if (action === "courses")
-        return response({ ok: true, courses: await session.client.courses() });
       if (action === "course") {
         const url = new URL(request.url);
         if (
@@ -462,6 +516,7 @@ export function createMoodleApi(
       const known = error instanceof MoodleError || error instanceof BodyError;
       const code = known ? error.code : "moodle_operation_failed";
       if (code === "session_expired" && session) {
+        session.search?.abort();
         session.client.http.clear();
         for (const [id, value] of sessions)
           if (value === session) sessions.delete(id);

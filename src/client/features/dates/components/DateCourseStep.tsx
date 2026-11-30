@@ -1,57 +1,41 @@
 "use client";
-import { useId, useState } from "react";
+import { useId } from "react";
 import {
   ArrowRight,
   Check,
   CircleAlert,
   CircleCheck,
   LoaderCircle,
-  RefreshCw,
   Search,
 } from "lucide-react";
 import type { MoodleCourse } from "../../../components/moodle-connection.tsx";
+import type { useCourseSearch } from "../../moodle/hooks/use-course-search.ts";
 import { plural } from "../helpers.ts";
 import type { CourseSummary } from "../types.ts";
 import { DateBackLink } from "./DateBackLink.tsx";
 
-const plain = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-
-/** Step 2: the courses as big cards; choosing one reads its current dates and says what it found. */
+/** Step 2: one field to find the course by its number or short name; choosing one reads its current dates and says what it found. */
 export function DateCourseStep({
-  courses,
-  loading,
-  loaded,
+  search,
   courseId,
   reading,
   summary,
   onPick,
-  onReload,
+  onRetryRead,
   onBack,
   onContinue,
 }: {
-  courses: MoodleCourse[];
-  loading: boolean;
-  loaded: boolean;
+  search: ReturnType<typeof useCourseSearch>;
   courseId: number;
   reading: boolean;
   summary: CourseSummary | null;
-  onPick(id: number): void;
-  onReload(): void;
+  onPick(course: MoodleCourse): void;
+  onRetryRead(): void;
   onBack(): void;
   onContinue(): void;
 }) {
   const id = useId();
-  const [query, setQuery] = useState("");
-  const words = plain(query.trim());
-  const shown = words
-    ? courses.filter((course) =>
-        plain(`${course.title} ${course.shortName ?? ""}`).includes(words),
-      )
-    : courses;
+  const { text, change, results, state, error, retry } = search;
   const failed = courseId > 0 && !reading && !summary;
   return (
     <>
@@ -62,9 +46,9 @@ export function DateCourseStep({
           aria-label="Qual disciplina?"
           aria-describedby={`${id}-status`}
         >
-          {/* A busca fica sempre à mão, com poucas ou muitas disciplinas: o nome ou o nome breve valem. */}
+          {/* Nada é buscado até a pessoa digitar: um número, ou ao menos três letras do nome breve ou do nome. */}
           <div className="dw-field dw-search">
-            <label htmlFor={`${id}-search`}>Buscar disciplina</label>
+            <label htmlFor={`${id}-search`}>Número ou nome breve</label>
             <div className="dw-search-box">
               <Search size={20} aria-hidden="true" />
               <input
@@ -72,23 +56,43 @@ export function DateCourseStep({
                 className="dw-input"
                 type="search"
                 autoComplete="off"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={100}
+                value={text}
+                aria-describedby={`${id}-find`}
+                onChange={(event) => change(event.target.value)}
               />
             </div>
           </div>
-          {loading ? (
-            <p className="dw-wait" role="status">
-              <LoaderCircle className="spinner" size={24} aria-hidden="true" />
-              Procurando suas disciplinas…
-            </p>
-          ) : courses.length === 0 && loaded ? (
-            <p className="dw-empty">Nenhuma disciplina encontrada.</p>
-          ) : shown.length === 0 && courses.length > 0 ? (
-            <p className="dw-empty">Nenhuma disciplina com esse nome.</p>
-          ) : (
+          <div id={`${id}-find`} className="dw-find" aria-live="polite">
+            {state === "searching" ? (
+              <p className="dw-wait">
+                <LoaderCircle className="spinner" size={22} aria-hidden="true" />
+                Procurando…
+              </p>
+            ) : state === "failed" ? (
+              <p className="dw-empty">
+                {error}{" "}
+                <button type="button" className="dw-link" onClick={retry}>
+                  Tentar de novo
+                </button>
+              </p>
+            ) : state === "done" && results.length === 0 ? (
+              <p className="dw-empty">Não achei. Confira o número ou o nome breve.</p>
+            ) : state === "done" ? (
+              <span className="visually-hidden">
+                {plural(results.length, "disciplina achada", "disciplinas achadas")}
+              </span>
+            ) : state === "idle" && text.trim() ? (
+              <p className="dw-hint">Digite um número ou ao menos 3 letras.</p>
+            ) : null}
+          </div>
+          {/* A lista é só a do texto que está no campo: enquanto se digita, a antiga some, para não se clicar nela por engano. */}
+          {state === "done" && results.length > 0 && (
             <div className="dw-courses">
-              {shown.map((course) => {
+              {results.map((course) => {
                 const selected = course.id === courseId;
                 return (
                   <button
@@ -97,21 +101,27 @@ export function DateCourseStep({
                     className="dw-course"
                     aria-pressed={selected}
                     aria-disabled={reading || undefined}
-                    onClick={() => onPick(course.id)}
+                    onClick={() => onPick(course)}
                   >
                     <span className="dw-mark" aria-hidden="true">
                       {selected && <Check size={18} strokeWidth={3.4} />}
                     </span>
                     <span className="dw-course-text">
                       <span className="dw-course-title">{course.title}</span>
-                      {course.shortName && course.shortName !== course.title && (
-                        <small>{course.shortName}</small>
-                      )}
+                      <small>
+                        {course.shortName && course.shortName !== course.title
+                          ? `${course.shortName} · `
+                          : ""}
+                        Número {course.id}
+                      </small>
                     </span>
                   </button>
                 );
               })}
             </div>
+          )}
+          {state === "done" && results.length >= 20 && (
+            <p className="dw-hint">Há mais. Digite mais letras para achar a sua.</p>
           )}
         </div>
         <div className="dw-list-foot">
@@ -134,22 +144,13 @@ export function DateCourseStep({
                 <button
                   type="button"
                   className="dw-link"
-                  onClick={() => onPick(courseId)}
+                  onClick={onRetryRead}
                 >
                   Tentar de novo
                 </button>
               </>
             ) : null}
           </p>
-          <button
-            type="button"
-            className="dw-link"
-            disabled={loading}
-            onClick={onReload}
-          >
-            <RefreshCw size={18} aria-hidden="true" />
-            Atualizar lista
-          </button>
         </div>
       </div>
       <div className="dw-actions">

@@ -1,0 +1,795 @@
+<!-- Real Moodle 4.1.17 (lab) forum edit form: the rating fields (assessed select, rating period dates) and the page's form dependency call. Year options trimmed to 2026-2027; form id: mform1_mdEzc81DLaCJVun. -->
+<div id="fitem_id_assessed" class="form-group row  fitem   ">
+    <div class="col-md-3 col-form-label d-flex pb-0 pr-md-0">
+        
+                <label id="id_assessed_label" class="d-inline word-break " for="id_assessed">
+                    Aggregate type
+                </label>
+        
+        <div class="form-label-addon d-flex align-items-center align-self-start">
+            <a class="btn btn-link p-0" role="button" data-container="body" data-toggle="popover" data-placement="right" data-content="<div class=&quot;no-overflow&quot;><p>The aggregate type defines how ratings are combined to form the final grade in the gradebook.</p>
+
+<ul>
+<li>Average of ratings - The mean of all ratings</li>
+<li>Count of ratings - The number of rated items becomes the final grade. Note that the total cannot exceed the maximum grade for the activity.</li>
+<li>Maximum - The highest rating becomes the final grade</li>
+<li>Minimum - The smallest rating becomes the final grade</li>
+<li>Sum - All ratings are added together. Note that the total cannot exceed the maximum grade for the activity.</li>
+</ul>
+
+<p>If &quot;No ratings&quot; is selected, then the activity will not appear in the gradebook.</p>
+</div> " data-html="true" tabindex="0" data-trigger="focus" aria-label="Help">
+  <i class="icon fa fa-question-circle text-info fa-fw " title="Help with Aggregate type" role="img" aria-label="Help with Aggregate type"></i>
+</a>
+        </div>
+    </div>
+    <div class="col-md-9 form-inline align-items-start felement" data-fieldtype="select">
+        <select class="custom-select
+                       
+                       " name="assessed" id="id_assessed">
+            <option value="0" selected="">No ratings</option>
+            <option value="1">Average of ratings</option>
+            <option value="2">Count of ratings</option>
+            <option value="3">Maximum rating</option>
+            <option value="4">Minimum rating</option>
+            <option value="5">Sum of ratings</option>
+        </select>
+        <div class="form-control-feedback invalid-feedback" id="id_error_assessed">
+            
+        </div>
+    </div>
+</div>
+
+<div id="fitem_id_assesstimestart" class="form-group row  fitem   " data-groupname="assesstimestart">
+    <div class="col-md-3 col-form-label d-flex pb-0 pr-md-0">
+                    <p id="id_assesstimestart_label" class="mb-0 word-break" aria-hidden="true">
+                From
+            </p>
+
+        <div class="form-label-addon d-flex align-items-center align-self-start">
+            
+        </div>
+    </div>
+    <div class="col-md-9 form-inline align-items-start felement" data-fieldtype="date_time_selector">
+        <fieldset data-fieldtype="date_time" class="m-0 p-0 border-0" id="id_assesstimestart">
+            <legend class="sr-only">From</legend>
+            <div class="fdate_time_selector d-flex flex-wrap align-items-center">
+                
+                <div class="form-group  fitem  ">
+        <label class="col-form-label sr-only" for="id_assesstimestart_day">
+            Day
+        </label>
+    <span data-fieldtype="select">
+    <select class="custom-select
+                   
+                   " name="assesstimestart[day]" id="id_assesstimestart_day">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+        <option value="13">13</option>
+        <option value="14">14</option>
+        <option value="15">15</option>
+        <option value="16">16</option>
+        <option value="17">17</option>
+        <option value="18">18</option>
+        <option value="19">19</option>
+        <option value="20">20</option>
+        <option value="21">21</option>
+        <option value="22">22</option>
+        <option value="23">23</option>
+        <option value="24">24</option>
+        <option value="25">25</option>
+        <option value="26">26</option>
+        <option value="27">27</option>
+        <option value="28">28</option>
+        <option value="29" selected="">29</option>
+        <option value="30">30</option>
+        <option value="31">31</option>
+    </select>
+    </span>
+    <div class="form-control-feedback invalid-feedback" id="id_error_assesstimestart_day">
+        
+    </div>
+</div>
+                &nbsp;
+                <div class="form-group  fitem  ">
+        <label class="col-form-label sr-only" for="id_assesstimestart_month">
+            Month
+        </label>
+    <span data-fieldtype="select">
+    <select class="custom-select
+                   
+                   " name="assesstimestart[month]" id="id_assesstimestart_month">
+        <option value="1">January</option>
+        <option value="2">February</option>
+        <option value="3">March</option>
+        <option value="4">April</option>
+        <option value="5">May</option>
+        <option value="6">June</option>
+        <option value="7">July</option>
+        <option value="8">August</option>
+        <option value="9">September</option>
+        <option value="10">October</option>
+        <option value="11" selected="">November</option>
+        <option value="12">December</option>
+    </select>
+    </span>
+    <div class="form-control-feedback invalid-feedback" id="id_error_assesstimestart_month">
+        
+    </div>
+</div>
+                &nbsp;
+                <div class="form-group  fitem  ">
+        <label class="col-form-label sr-only" for="id_assesstimestart_year">
+            Year
+        </label>
+    <span data-fieldtype="select">
+    <select class="custom-select
+                   
+                   " name="assesstimestart[year]" id="id_assesstimestart_year">
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        <option value="2026" selected="">2026</option>
+        <option value="2027">2027</option>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    </select>
+    </span>
+    <div class="form-control-feedback invalid-feedback" id="id_error_assesstimestart_year">
+        
+    </div>
+</div>
+                &nbsp;
+                <div class="form-group  fitem  ">
+        <label class="col-form-label sr-only" for="id_assesstimestart_hour">
+            Hour
+        </label>
+    <span data-fieldtype="select">
+    <select class="custom-select
+                   
+                   " name="assesstimestart[hour]" id="id_assesstimestart_hour">
+        <option value="0">00</option>
+        <option value="1" selected="">01</option>
+        <option value="2">02</option>
+        <option value="3">03</option>
+        <option value="4">04</option>
+        <option value="5">05</option>
+        <option value="6">06</option>
+        <option value="7">07</option>
+        <option value="8">08</option>
+        <option value="9">09</option>
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+        <option value="13">13</option>
+        <option value="14">14</option>
+        <option value="15">15</option>
+        <option value="16">16</option>
+        <option value="17">17</option>
+        <option value="18">18</option>
+        <option value="19">19</option>
+        <option value="20">20</option>
+        <option value="21">21</option>
+        <option value="22">22</option>
+        <option value="23">23</option>
+    </select>
+    </span>
+    <div class="form-control-feedback invalid-feedback" id="id_error_assesstimestart_hour">
+        
+    </div>
+</div>
+                &nbsp;
+                <div class="form-group  fitem  ">
+        <label class="col-form-label sr-only" for="id_assesstimestart_minute">
+            Minute
+        </label>
+    <span data-fieldtype="select">
+    <select class="custom-select
+                   
+                   " name="assesstimestart[minute]" id="id_assesstimestart_minute">
+        <option value="0">00</option>
+        <option value="1">01</option>
+        <option value="2">02</option>
+        <option value="3">03</option>
+        <option value="4">04</option>
+        <option value="5">05</option>
+        <option value="6">06</option>
+        <option value="7">07</option>
+        <option value="8">08</option>
+        <option value="9">09</option>
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+        <option value="13">13</option>
+        <option value="14">14</option>
+        <option value="15">15</option>
+        <option value="16">16</option>
+        <option value="17">17</option>
+        <option value="18">18</option>
+        <option value="19">19</option>
+        <option value="20">20</option>
+        <option value="21">21</option>
+        <option value="22">22</option>
+        <option value="23" selected="">23</option>
+        <option value="24">24</option>
+        <option value="25">25</option>
+        <option value="26">26</option>
+        <option value="27">27</option>
+        <option value="28">28</option>
+        <option value="29">29</option>
+        <option value="30">30</option>
+        <option value="31">31</option>
+        <option value="32">32</option>
+        <option value="33">33</option>
+        <option value="34">34</option>
+        <option value="35">35</option>
+        <option value="36">36</option>
+        <option value="37">37</option>
+        <option value="38">38</option>
+        <option value="39">39</option>
+        <option value="40">40</option>
+        <option value="41">41</option>
+        <option value="42">42</option>
+        <option value="43">43</option>
+        <option value="44">44</option>
+        <option value="45">45</option>
+        <option value="46">46</option>
+        <option value="47">47</option>
+        <option value="48">48</option>
+        <option value="49">49</option>
+        <option value="50">50</option>
+        <option value="51">51</option>
+        <option value="52">52</option>
+        <option value="53">53</option>
+        <option value="54">54</option>
+        <option value="55">55</option>
+        <option value="56">56</option>
+        <option value="57">57</option>
+        <option value="58">58</option>
+        <option value="59">59</option>
+    </select>
+    </span>
+    <div class="form-control-feedback invalid-feedback" id="id_error_assesstimestart_minute">
+        
+    </div>
+</div>
+                &nbsp;
+                <a name="assesstimestart[calendar]" href="#" id="id_assesstimestart_calendar"><i class="icon fa fa-calendar fa-fw " title="Calendar" role="img" aria-label="Calendar"></i></a>
+            </div>
+        </fieldset>
+        <div class="form-control-feedback invalid-feedback" id="id_error_assesstimestart">
+            
+        </div>
+    </div>
+</div>
+<div id="fitem_id_assesstimefinish" class="form-group row  fitem   " data-groupname="assesstimefinish">
+    <div class="col-md-3 col-form-label d-flex pb-0 pr-md-0">
+                    <p id="id_assesstimefinish_label" class="mb-0 word-break" aria-hidden="true">
+                To
+            </p>
+
+        <div class="form-label-addon d-flex align-items-center align-self-start">
+            
+        </div>
+    </div>
+    <div class="col-md-9 form-inline align-items-start felement" data-fieldtype="date_time_selector">
+        <fieldset data-fieldtype="date_time" class="m-0 p-0 border-0" id="id_assesstimefinish">
+            <legend class="sr-only">To</legend>
+            <div class="fdate_time_selector d-flex flex-wrap align-items-center">
+                
+                <div class="form-group  fitem  ">
+        <label class="col-form-label sr-only" for="id_assesstimefinish_day">
+            Day
+        </label>
+    <span data-fieldtype="select">
+    <select class="custom-select
+                   
+                   " name="assesstimefinish[day]" id="id_assesstimefinish_day">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+        <option value="13">13</option>
+        <option value="14">14</option>
+        <option value="15">15</option>
+        <option value="16">16</option>
+        <option value="17">17</option>
+        <option value="18">18</option>
+        <option value="19">19</option>
+        <option value="20">20</option>
+        <option value="21">21</option>
+        <option value="22">22</option>
+        <option value="23">23</option>
+        <option value="24">24</option>
+        <option value="25">25</option>
+        <option value="26">26</option>
+        <option value="27">27</option>
+        <option value="28">28</option>
+        <option value="29" selected="">29</option>
+        <option value="30">30</option>
+        <option value="31">31</option>
+    </select>
+    </span>
+    <div class="form-control-feedback invalid-feedback" id="id_error_assesstimefinish_day">
+        
+    </div>
+</div>
+                &nbsp;
+                <div class="form-group  fitem  ">
+        <label class="col-form-label sr-only" for="id_assesstimefinish_month">
+            Month
+        </label>
+    <span data-fieldtype="select">
+    <select class="custom-select
+                   
+                   " name="assesstimefinish[month]" id="id_assesstimefinish_month">
+        <option value="1">January</option>
+        <option value="2">February</option>
+        <option value="3">March</option>
+        <option value="4">April</option>
+        <option value="5">May</option>
+        <option value="6">June</option>
+        <option value="7">July</option>
+        <option value="8">August</option>
+        <option value="9">September</option>
+        <option value="10">October</option>
+        <option value="11" selected="">November</option>
+        <option value="12">December</option>
+    </select>
+    </span>
+    <div class="form-control-feedback invalid-feedback" id="id_error_assesstimefinish_month">
+        
+    </div>
+</div>
+                &nbsp;
+                <div class="form-group  fitem  ">
+        <label class="col-form-label sr-only" for="id_assesstimefinish_year">
+            Year
+        </label>
+    <span data-fieldtype="select">
+    <select class="custom-select
+                   
+                   " name="assesstimefinish[year]" id="id_assesstimefinish_year">
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        <option value="2026" selected="">2026</option>
+        <option value="2027">2027</option>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    </select>
+    </span>
+    <div class="form-control-feedback invalid-feedback" id="id_error_assesstimefinish_year">
+        
+    </div>
+</div>
+                &nbsp;
+                <div class="form-group  fitem  ">
+        <label class="col-form-label sr-only" for="id_assesstimefinish_hour">
+            Hour
+        </label>
+    <span data-fieldtype="select">
+    <select class="custom-select
+                   
+                   " name="assesstimefinish[hour]" id="id_assesstimefinish_hour">
+        <option value="0">00</option>
+        <option value="1" selected="">01</option>
+        <option value="2">02</option>
+        <option value="3">03</option>
+        <option value="4">04</option>
+        <option value="5">05</option>
+        <option value="6">06</option>
+        <option value="7">07</option>
+        <option value="8">08</option>
+        <option value="9">09</option>
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+        <option value="13">13</option>
+        <option value="14">14</option>
+        <option value="15">15</option>
+        <option value="16">16</option>
+        <option value="17">17</option>
+        <option value="18">18</option>
+        <option value="19">19</option>
+        <option value="20">20</option>
+        <option value="21">21</option>
+        <option value="22">22</option>
+        <option value="23">23</option>
+    </select>
+    </span>
+    <div class="form-control-feedback invalid-feedback" id="id_error_assesstimefinish_hour">
+        
+    </div>
+</div>
+                &nbsp;
+                <div class="form-group  fitem  ">
+        <label class="col-form-label sr-only" for="id_assesstimefinish_minute">
+            Minute
+        </label>
+    <span data-fieldtype="select">
+    <select class="custom-select
+                   
+                   " name="assesstimefinish[minute]" id="id_assesstimefinish_minute">
+        <option value="0">00</option>
+        <option value="1">01</option>
+        <option value="2">02</option>
+        <option value="3">03</option>
+        <option value="4">04</option>
+        <option value="5">05</option>
+        <option value="6">06</option>
+        <option value="7">07</option>
+        <option value="8">08</option>
+        <option value="9">09</option>
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+        <option value="13">13</option>
+        <option value="14">14</option>
+        <option value="15">15</option>
+        <option value="16">16</option>
+        <option value="17">17</option>
+        <option value="18">18</option>
+        <option value="19">19</option>
+        <option value="20">20</option>
+        <option value="21">21</option>
+        <option value="22">22</option>
+        <option value="23" selected="">23</option>
+        <option value="24">24</option>
+        <option value="25">25</option>
+        <option value="26">26</option>
+        <option value="27">27</option>
+        <option value="28">28</option>
+        <option value="29">29</option>
+        <option value="30">30</option>
+        <option value="31">31</option>
+        <option value="32">32</option>
+        <option value="33">33</option>
+        <option value="34">34</option>
+        <option value="35">35</option>
+        <option value="36">36</option>
+        <option value="37">37</option>
+        <option value="38">38</option>
+        <option value="39">39</option>
+        <option value="40">40</option>
+        <option value="41">41</option>
+        <option value="42">42</option>
+        <option value="43">43</option>
+        <option value="44">44</option>
+        <option value="45">45</option>
+        <option value="46">46</option>
+        <option value="47">47</option>
+        <option value="48">48</option>
+        <option value="49">49</option>
+        <option value="50">50</option>
+        <option value="51">51</option>
+        <option value="52">52</option>
+        <option value="53">53</option>
+        <option value="54">54</option>
+        <option value="55">55</option>
+        <option value="56">56</option>
+        <option value="57">57</option>
+        <option value="58">58</option>
+        <option value="59">59</option>
+    </select>
+    </span>
+    <div class="form-control-feedback invalid-feedback" id="id_error_assesstimefinish_minute">
+        
+    </div>
+</div>
+                &nbsp;
+                <a name="assesstimefinish[calendar]" href="#" id="id_assesstimefinish_calendar"><i class="icon fa fa-calendar fa-fw " title="Calendar" role="img" aria-label="Calendar"></i></a>
+            </div>
+        </fieldset>
+        <div class="form-control-feedback invalid-feedback" id="id_error_assesstimefinish">
+            
+        </div>
+    </div>
+</div>
+<script>M.form.initFormDependencies(Y, "mform1_mdEzc81DLaCJVun", {"duedate[enabled]":{"notchecked":{"1":[["duedate[day]","duedate[month]","duedate[year]","duedate[hour]","duedate[minute]","duedate[calendar]"]]}},"cutoffdate[enabled]":{"notchecked":{"1":[["cutoffdate[day]","cutoffdate[month]","cutoffdate[year]","cutoffdate[hour]","cutoffdate[minute]","cutoffdate[calendar]"]]}},"type":{"eq":{"single":[["lockdiscussionafter"]]}},"grade_forum[modgrade_rescalegrades]":{"eq":{"":[["grade_forum[modgrade_point]","grade_forum[modgrade_point]","grade_forum[modgrade_point]","grade_forum[modgrade_point]","grade_forum[modgrade_point]","grade_forum[modgrade_point]","grade_forum[modgrade_point]","grade_forum[modgrade_point]","grade_forum[modgrade_point]","grade_forum[modgrade_point]","grade_forum[modgrade_point]"]]}},"scale[modgrade_rescalegrades]":{"eq":{"":[["scale[modgrade_point]","scale[modgrade_point]","scale[modgrade_point]","scale[modgrade_point]","scale[modgrade_point]","scale[modgrade_point]","scale[modgrade_point]","scale[modgrade_point]"]]}},"blockperiod":{"eq":[{"1":["blockafter","warnafter"]}]},"grade_forum[modgrade_type]":{"neq":{"scale":{"1":["grade_forum[modgrade_scale]"]},"point":{"1":["grade_forum[modgrade_point]","grade_forum[modgrade_rescalegrades]"]}},"eq":{"none":{"1":["advancedgradingmethod_forum","gradecat_forum","gradepass_forum","sendstudentnotifications_forum"]}}},"scale[modgrade_type]":{"neq":{"scale":{"1":["scale[modgrade_scale]"]},"point":{"1":["scale[modgrade_point]","scale[modgrade_rescalegrades]"]}},"eq":{"none":{"1":["gradecat","gradepass"]}}},"assessed":{"eq":[{"1":["scale[gradetypelabel]","scale[modgrade_type]","scale[gradetypespacer]","scale[scalelabel]","scale[modgrade_scale]","scale[scalespacer]","scale[pointlabel]","scale[modgrade_point]","scale[pointspacer]","scale","ratingtime","assesstimestart[day]","assesstimestart[month]","assesstimestart[year]","assesstimestart[hour]","assesstimestart[minute]","assesstimestart[calendar]","assesstimestart","assesstimefinish[day]","assesstimefinish[month]","assesstimefinish[year]","assesstimefinish[hour]","assesstimefinish[minute]","assesstimefinish[calendar]","assesstimefinish","gradecat","gradepass"]}]},"ratingtime":{"notchecked":{"1":{"1":["assesstimestart[day]","assesstimestart[month]","assesstimestart[year]","assesstimestart[hour]","assesstimestart[minute]","assesstimestart[calendar]","assesstimestart","assesstimefinish[day]","assesstimefinish[month]","assesstimefinish[year]","assesstimefinish[hour]","assesstimefinish[minute]","assesstimefinish[calendar]","assesstimefinish"]}}},"competency_rule":{"noteq":{"3":{"1":["override_grade"]}}},"groupmode":{"eq":[{"1":["groupingid"]}]}});</script>

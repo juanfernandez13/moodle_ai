@@ -1,8 +1,10 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronDown, CloudUpload, Eye, Loader2, Send } from "lucide-react";
 import { MoodleConnection } from "../../components/moodle-connection.tsx";
-import type { useMoodle } from "../../components/moodle-connection.tsx";
+import type { MoodleCourse, useMoodle } from "../../components/moodle-connection.tsx";
+import { useCourseSearch } from "../moodle/hooks/use-course-search.ts";
 import type { StudentPreview } from "../../../domain/students/index.ts";
 import { MoodleStudentConfirmation } from "./MoodleStudentConfirmation.tsx";
 import { MoodleStudentResults } from "./MoodleStudentResults.tsx";
@@ -48,6 +50,58 @@ export function MoodleStudentPanel({
   );
   // With a preview waiting for a decision, or a send under way, only that matters.
   const quiet = hasPreview || pending === "confirm";
+  // The destination is the course's short name, which the search list does not carry: one lookup by number gets it.
+  const search = useCourseSearch(moodle.searchCourses);
+  const [note, setNote] = useState("");
+  // Another account or another Moodle starts with an empty search.
+  const sessionKey = connected ? `${moodle.status?.connectedUrl}|${moodle.status?.name}` : "";
+  useEffect(() => {
+    search.reset();
+    cancelChoice();
+    setNote("");
+  }, [sessionKey]);
+  const [choosing, setChoosing] = useState(false);
+  const choice = useRef<{ ticket: number; controller: AbortController | null }>({
+    ticket: 0,
+    controller: null,
+  });
+  function cancelChoice() {
+    choice.current.ticket++;
+    choice.current.controller?.abort();
+    choice.current.controller = null;
+    setChoosing(false);
+  }
+  async function choose(course: MoodleCourse) {
+    if (choosing) return;
+    cancelChoice();
+    const mine = choice.current.ticket;
+    let shortName = course.shortName;
+    if (!shortName) {
+      const controller = new AbortController();
+      choice.current.controller = controller;
+      setChoosing(true);
+      setNote("");
+      try {
+        const found = await moodle.searchCourses(String(course.id), controller.signal);
+        // A newer pick, a new search or another connection: this answer belongs to nobody.
+        if (mine !== choice.current.ticket || found === null) return;
+        shortName = found.find((entry) => entry.id === course.id)?.shortName;
+      } catch (failure) {
+        if (mine !== choice.current.ticket) return;
+        setChoosing(false);
+        setNote(failure instanceof Error ? failure.message : "Tente de novo.");
+        return;
+      }
+      setChoosing(false);
+    }
+    if (!shortName) {
+      setNote("Você não pode alterar esta disciplina. Escolha outra.");
+      return;
+    }
+    setNote("");
+    search.reset();
+    onDestinationsChange(shortName);
+  }
   return (
     <section
       className={`stu-card stu-moodle${open ? " open" : ""}`}
@@ -90,30 +144,74 @@ export function MoodleStudentPanel({
               </select>
             </label>
           )}
-          {connected && moodle.courses.length > 0 && (
-            <label className="field">
-              <span>Disciplina do Moodle</span>
-              <select
-                value=""
+          {connected && (
+            <div className="field">
+              <label htmlFor="student-course-search">
+                <span>Disciplina do Moodle</span>
+              </label>
+              {/* Para onde os alunos vão: o nome breve que está no arquivo preparado. Sem isto, escolher uma
+                  disciplina na busca não deixava nada à vista. */}
+              {previews[previewIndex]?.rows[0]?.course && (
+                <p className="field-help" aria-live="polite">
+                  Os alunos vão para {previews[previewIndex]?.rows[0]?.course}. Para
+                  trocar, procure outra.
+                </p>
+              )}
+              <input
+                id="student-course-search"
+                type="search"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={100}
+                placeholder="Número ou nome breve"
+                value={search.text}
                 onChange={(event) => {
-                  onDestinationsChange(event.target.value);
+                  cancelChoice();
+                  setNote("");
+                  search.change(event.target.value);
                 }}
-              >
-                <option value="">Escolher disciplina</option>
-                {moodle.courses.map((course) => (
-                  <option
-                    key={course.id}
-                    value={course.shortName ?? ""}
-                    disabled={!course.shortName}
-                  >
-                    {course.title}
-                    {course.shortName
-                      ? ` (${course.shortName})`
-                      : " — sem código"}
-                  </option>
-                ))}
-              </select>
-            </label>
+              />
+              <div aria-live="polite">
+                {search.state === "searching" ? (
+                  <p className="field-help">Procurando…</p>
+                ) : search.state === "failed" ? (
+                  <p className="field-help">
+                    {search.error}{" "}
+                    <button type="button" className="secondary" onClick={search.retry}>
+                      Tentar de novo
+                    </button>
+                  </p>
+                ) : search.state === "done" && search.results.length === 0 ? (
+                  <p className="field-help">
+                    Não achei. Confira o número ou o nome breve.
+                  </p>
+                ) : null}
+                {choosing ? (
+                  <p className="field-help">Procurando…</p>
+                ) : note ? (
+                  <p className="field-help">{note}</p>
+                ) : null}
+              </div>
+              {search.state === "done" && search.results.length > 0 && (
+                <div className="button-row">
+                  {search.results.map((course) => (
+                    <button
+                      key={course.id}
+                      type="button"
+                      className="secondary"
+                      disabled={choosing}
+                      onClick={() => {
+                        void choose(course);
+                      }}
+                    >
+                      {course.title}
+                      {course.shortName ? ` (${course.shortName})` : ` — número ${course.id}`}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
           {connected && (
             <button

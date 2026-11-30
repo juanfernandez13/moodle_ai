@@ -44,3 +44,7 @@ Hashes para conferir os arquivos (SHA-256):
 
 - `Switzer-Variable.woff2`: `d1bf801ffb1a6096def70a7c532255722ad87d948b13a8a586e342f7091f8ee4`.
 - `Switzer-VariableItalic.woff2`: `bf66eb64d539c68c9ebc455e7776cbfcf16cf3cae8b57ce1930e0f0f6ab32a49`.
+
+## Leitor de PDF (pdf.js)
+
+`pdf.worker.min.mjs` é uma cópia, sem mudança, de `node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs` (pdfjs-dist 6.4.299, licença Apache-2.0). O navegador o carrega para ler e mostrar PDFs. Ele tem de ser da mesma versão do pacote: ao atualizar o `pdfjs-dist`, copie o arquivo de novo (`tests/client/pdf-worker.test.ts` falha enquanto isso não for feito).

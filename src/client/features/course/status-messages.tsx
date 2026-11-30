@@ -1,5 +1,6 @@
 "use client";
-import { Check, AlertCircle, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import { OwlNotice } from "../../components/owl-notice.tsx";
 import type { CourseBuilderModel } from "./hooks/use-course-builder.ts";
 
 type Props = Pick<
@@ -30,21 +31,15 @@ export function StatusMessages({
           aviso quando ele entra nelas. Um aviso que nasce já com o papel de alerta ou de status nem sempre é falado. */}
       <div role="alert">
         {error && (
-          <div className="status-banner error-banner">
-            <AlertCircle size={18} aria-hidden="true" />
-            <span className="preserve-text">{error}</span>
-            <button
-              type="button"
-              className="text-button"
-              aria-label="Fechar aviso"
-              onClick={() => {
-                setError("");
-                setMessage("");
-              }}
-            >
-              Fechar
-            </button>
-          </div>
+          <OwlNotice
+            tone="error"
+            onClose={() => {
+              setError("");
+              setMessage("");
+            }}
+          >
+            {error}
+          </OwlNotice>
         )}
       </div>
       <div role="status">
@@ -52,21 +47,15 @@ export function StatusMessages({
           <span className="visually-hidden">{message}</span>
         )}
         {!error && message && !SPOKEN_ONLY.has(message) && (
-          <div className="status-banner">
-            <Check size={18} aria-hidden="true" />
-            <span className="preserve-text">{message}</span>
-            <button
-              type="button"
-              className="text-button"
-              aria-label="Fechar aviso"
-              onClick={() => {
-                setError("");
-                setMessage("");
-              }}
-            >
-              Fechar
-            </button>
-          </div>
+          <OwlNotice
+            tone="done"
+            onClose={() => {
+              setError("");
+              setMessage("");
+            }}
+          >
+            {message}
+          </OwlNotice>
         )}
         {busy && busy !== "import" && (
           <div className="status-banner">

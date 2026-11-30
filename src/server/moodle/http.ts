@@ -240,6 +240,7 @@ export class MoodleHttp {
             "moodle_http_error",
             "O Moodle recusou a solicitação. Confira permissões e disponibilidade.",
             mutationSent,
+            response.status,
           );
         return {
           html: new TextDecoder().decode(bytes),
@@ -258,6 +259,7 @@ export class MoodleHttp {
           error.code,
           error.message,
           error.uncertain || mutationSent,
+          error.status,
         );
       throw new MoodleError(
         controller.signal.aborted ? "moodle_timeout" : "moodle_unavailable",

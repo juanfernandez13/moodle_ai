@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { OwlNotice } from "../../components/owl-notice.tsx";
 import { Shell } from "../../components/shell.tsx";
 import { StepStack } from "../../components/step-stack.tsx";
 import type { StackStep } from "../../components/step-stack.tsx";
@@ -133,9 +133,8 @@ export function StudentsWorkspace() {
       <main className="step-page tool-panel students-panel">
         <h1 className="visually-hidden">Cadastrar alunos</h1>
         {error && (
-          <div className="status-banner error-banner" role="alert">
-            <AlertCircle size={20} aria-hidden="true" />
-            <span className="preserve-text">{error}</span>
+          <div role="alert">
+            <OwlNotice tone="error">{error}</OwlNotice>
           </div>
         )}
         <StepStack label="Etapas do cadastro" steps={steps} />

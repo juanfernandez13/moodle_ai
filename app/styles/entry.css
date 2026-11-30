@@ -24,8 +24,10 @@
   /* Piso das áreas de arrastar: com três arquivos elas crescem; a coluna da IA é estreita. */
   --zone-min: 176px;
   /* Altura máxima da lista de arquivos de uma área: passando disso, só a lista rola. Cada arquivo ocupa a altura de um
-     controle mais 4px de intervalo, e a lista tem 8px de folga: o piso mostra 3 arquivos inteiros. */
-  --list-max: max(calc(3 * var(--ctl) + 16px), calc(100dvh - 572px));
+     controle (--ctl: 36px, 44px no toque) e entre dois há 4px; a lista tem 4px de folga em cima e 4px embaixo. Oito
+     arquivos inteiros: 8 * --ctl + 7 * 4px + 2 * 4px = 8 * --ctl + 36px (324px com 36, 388px com 44). Em janelas altas a
+     lista cresce além disso, com o que sobra da altura da tela. */
+  --list-max: max(calc(8 * var(--ctl) + 36px), calc(100dvh - 572px));
   /* Largura da coluna da IA: estreita, só o que cabe a escolha e o botão. */
   --entry-ai: clamp(248px, 20vw, 290px);
 
@@ -775,6 +777,25 @@
   }
 }
 
+/* A área toda abre a janela de escolher arquivos (upload-parts.tsx): o cursor avisa, e o mouse por cima realça a borda.
+   Fica antes do estado de arrasto, que vence (mesma especificidade, vem depois). As linhas de arquivo são só leitura. */
+.entry-matrix,
+.entry-zone {
+  cursor: pointer;
+}
+.entry-file {
+  cursor: default;
+}
+@media (hover: hover) {
+  .entry-matrix:not([data-dragging="true"]):hover,
+  .entry-zone:not([data-dragging="true"]):hover {
+    border-color: var(--action);
+  }
+  .entry-zone:not([data-dragging="true"]):hover {
+    background: var(--support);
+  }
+}
+
 /* Arrastando: todas as áreas se mostram (tracejado de 1px); a que está sob o arquivo vira alvo, com texto. */
 .entry-board[data-armed] .entry-zone,
 .entry-board[data-armed] .entry-matrix {
@@ -1172,13 +1193,14 @@
 }
 
 /* ---------- "Ver" o arquivo (janela) ---------- */
-/* O alto traz o selo do formato, o nome, o tamanho e o X; o corpo é cinza e o documento (Word e texto) aparece numa folha
-   branca com a proporção de uma A4 (210 por 297). O PDF usa o leitor do navegador, que já traz as próprias folhas. No celular
-   a janela ocupa a tela inteira. */
+/* O alto traz o selo do formato, o nome, o tamanho e o X. O corpo é um palco cinza: o PDF é desenhado numa tela (canvas)
+   com a barra de páginas e de zoom (file-preview.tsx); o Word aparece numa folha branca dentro de um quadro isolado (o
+   palco cinza é pintado dentro do quadro, com a cor do tema); o texto, numa folha branca com a proporção de uma A4. A
+   folha é branca nos dois temas, como o documento. No celular a janela ocupa a tela inteira. */
 .modal.file-window {
-  width: min(980px, calc(100vw - 32px));
-  height: min(94vh, 1240px);
-  height: min(94dvh, 1240px);
+  width: min(900px, calc(100vw - 32px));
+  height: min(90vh, 1240px);
+  height: min(90dvh, 1240px);
   max-height: none;
   padding: 0;
   overflow: hidden;
@@ -1216,15 +1238,16 @@
   margin-right: 0;
 }
 .entry-preview {
+  /* O palco: um cinza neutro que acompanha o tema (o mesmo valor é lido por file-preview.tsx para pintar o quadro do Word). */
+  --stage: color-mix(in srgb, var(--text) 9%, var(--support));
   min-width: 0;
   min-height: 0;
   padding: 24px;
   overflow: auto;
   overscroll-behavior: contain;
-  background: var(--support);
+  background: var(--stage);
 }
-/* A folha: branca nos dois temas, como o arquivo. */
-.entry-preview-frame,
+/* A folha do texto: branca nos dois temas, como o arquivo. */
 .entry-preview-text {
   display: block;
   width: min(794px, 100%);
@@ -1237,24 +1260,18 @@
 .entry-preview[data-kind="text"] .entry-preview-text {
   aspect-ratio: 210 / 297;
 }
-/* O Word aparece num quadro isolado (sem scripts), que não dá a altura do documento: o quadro preenche o corpo e é ele
-   que rola. Um rolador só: o corpo da janela fica quieto. */
-.entry-preview[data-kind="page"] {
-  overflow: hidden;
-}
-.entry-preview[data-kind="page"] .entry-preview-frame {
-  height: 100%;
-}
-/* O PDF ocupa o corpo todo: o leitor do navegador cuida das folhas. */
+/* O Word: o quadro preenche o corpo e é ele que rola (a folha e o palco estão dentro dele). Um rolador só. */
+.entry-preview[data-kind="page"],
 .entry-preview[data-kind="pdf"] {
   padding: 0;
+  overflow: hidden;
 }
-.entry-preview[data-kind="pdf"] .entry-preview-frame {
+.entry-preview-frame {
+  display: block;
   width: 100%;
   height: 100%;
   border: 0;
-  border-radius: 0;
-  box-shadow: none;
+  background: var(--stage);
 }
 .entry-preview-text {
   padding: 9% 10%;
@@ -1269,6 +1286,100 @@
 }
 .entry-preview-text:focus-visible {
   outline-offset: -2px;
+}
+.entry-preview > .entry-note,
+.entry-preview > .entry-error {
+  padding: 24px;
+}
+
+/* PDF: barra de páginas e de zoom em cima, palco cinza-escuro embaixo, a página no centro com sombra. O palco é escuro
+   nos dois temas (como um leitor de PDF): o que é do aplicativo (a barra) segue o tema. */
+.entry-pdf {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.entry-pdf-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.entry-pdf-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.entry-pdf-btn {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--ctl);
+  height: var(--ctl);
+  padding: 0;
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease;
+}
+.entry-pdf-btn:hover:not(:disabled) {
+  border-color: var(--action);
+  background: var(--support);
+}
+.entry-pdf-btn:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.5;
+}
+.entry-pdf-label {
+  min-width: 5ch;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+.entry-pdf-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* Sem isto a barra de rolagem que aparece com o zoom mudaria a largura e a página seria redesenhada em círculo. */
+  scrollbar-gutter: stable;
+  background: #2b2e2c;
+  color: #d8dcda;
+}
+.entry-pdf-stage:focus-visible {
+  outline-offset: -3px;
+}
+.entry-pdf-canvas {
+  display: block;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+.entry-pdf-canvas[hidden] {
+  display: none;
+}
+.entry-pdf-stage > .entry-note,
+.entry-pdf-stage > .entry-error {
+  color: inherit;
+}
+.entry-pdf-stage > .entry-error {
+  color: #ffb4a8;
 }
 @media (max-width: 640px) {
   .modal.file-window {
@@ -1286,11 +1397,17 @@
   .entry-preview {
     padding: 10px;
   }
-  /* No celular a folha não fica presa à proporção: o texto corre e a pessoa rola. */
-  .entry-preview[data-kind="page"] .entry-preview-frame {
-    aspect-ratio: auto;
-    height: 100%;
+  .entry-preview[data-kind="page"],
+  .entry-preview[data-kind="pdf"] {
+    padding: 0;
   }
+  .entry-pdf-bar {
+    padding: 6px 8px;
+  }
+  .entry-pdf-stage {
+    padding: 8px;
+  }
+  /* No celular a folha não fica presa à proporção: o texto corre e a pessoa rola. */
   .entry-preview[data-kind="text"] .entry-preview-text {
     aspect-ratio: auto;
     min-height: 100%;
@@ -1389,7 +1506,8 @@
   .application .entry-panel {
     --gap: 12px;
     --zone-min: 0px;
-    --list-max: none;
+    /* Celular: a página rola; a lista passa a rolar sozinha só depois de 8 arquivos (8 * --ctl + 36px). */
+    --list-max: calc(8 * var(--ctl) + 36px);
   }
   .entry-top {
     gap: 12px;

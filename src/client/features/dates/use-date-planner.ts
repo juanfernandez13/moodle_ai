@@ -45,6 +45,7 @@ export function useDatePlanner() {
     previewId: string;
     hash: string;
     plan: DatePlan;
+    notices: string[];
   } | null>(null);
   const [results, setResults] = useState<DateOperationResult[]>([]);
   const [unknownResult, setUnknownResult] = useState(false);
@@ -159,6 +160,7 @@ export function useDatePlanner() {
           hash: z.string(),
           plan: z.unknown(),
           targets: z.array(z.unknown()),
+          issues: z.array(z.object({ code: z.string(), message: z.string() })).default([]),
         })
         .parse(value);
       const calculated = buildDatePlan(input, parsed.targets as DateTarget[]);
@@ -175,6 +177,10 @@ export function useDatePlanner() {
         previewId: parsed.previewId,
         hash: parsed.hash,
         plan: calculated.plan,
+        // Only what changes the teacher's dates is shown; activities that take no dates are not worth a line.
+        notices: parsed.issues
+          .filter((issue) => issue.code === "forum_own_dates_off" || issue.code === "preserved_cutoff")
+          .map((issue) => issue.message),
       };
       currentPreview.current = next;
       setMoodlePreview(next);
@@ -254,15 +260,23 @@ export function useDatePlanner() {
     try {
       const response = await fetch(`/api/moodle/course?courseId=${target}`, {
         cache: "no-store",
+      }).catch(() => {
+        throw new Error(
+          "Não deu para falar com o Moodle. Confira a internet e tente de novo.",
+        );
       });
-      const value: unknown = await response.json();
+      // A 504 page from the host is not our JSON: the sentence below says what to do instead of a parser error.
+      const value: unknown = await response.json().catch(() => null);
       if (expectedSession !== sessionGeneration.current) return;
       const parsed = z
         .object({ ok: z.literal(true), targets: z.array(z.unknown()) })
         .safeParse(value);
       if (!response.ok || !parsed.success)
         throw new Error(
-          issuesMessage(value, "Não foi possível ler as datas da disciplina."),
+          issuesMessage(
+            value,
+            "Não foi possível ler as datas da disciplina. Tente de novo.",
+          ),
         );
       const targets = parsed.data.targets as DateTarget[];
       if (!targets.length)

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { hostOf } from "../helpers.ts";
 import type { DatePlanner } from "../use-date-planner.ts";
+import { useSavedMoodleUrl } from "../../moodle/helpers/saved-url.ts";
 
 /** Step 1: three fields and one button. Already connected: say so and offer the next step. */
 export function DateLoginStep({
@@ -33,9 +34,15 @@ export function DateLoginStep({
   const [submitting, setSubmitting] = useState(false);
   const defaultUrl = moodle.status?.defaultUrl;
 
-  useEffect(() => {
-    if (!editedUrl && defaultUrl) setUrl(defaultUrl);
-  }, [defaultUrl, editedUrl]);
+  // O endereço em que a pessoa entrou da última vez volta escrito; sem ele, vale o que o servidor sugere.
+  useSavedMoodleUrl({
+    edited: editedUrl,
+    suggested: defaultUrl,
+    connected: moodle.status?.authenticated
+      ? moodle.status.connectedUrl
+      : undefined,
+    setUrl,
+  });
 
   if (!moodle.status && !moodle.error && !moodle.busy)
     return (
@@ -171,7 +178,9 @@ export function DateLoginStep({
                 ) : (
                   <Eye size={20} aria-hidden="true" />
                 )}
-                {reveal ? "Ocultar" : "Mostrar"}
+                <span className="dw-reveal-text">
+                  {reveal ? "Ocultar" : "Mostrar"}
+                </span>
               </button>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { courseDraftSchema } from "../domain/course/schema.ts";
+import { sourceBlockSchema } from "../shared/import/source-blocks.ts";
 import type { CourseDraft, ContentBlock } from "../domain/course/index.ts";
 import type { CourseProject } from "./project.ts";
 
@@ -12,11 +12,7 @@ const path = z.string().min(1).max(1000);
 export const sourcePreviewSchema = z.strictObject({
   sourceId: identifier,
   name: z.string().min(1).max(200),
-  blocks: z
-    .array(
-      courseDraftSchema.shape.metadata.shape.summaryBlocks.unwrap().element,
-    )
-    .max(2000),
+  blocks: z.array(sourceBlockSchema).max(2000),
 });
 export const importProvenanceSchema = z.strictObject({
   profile: z.enum(["docx-topicos-v1", "docx-semanal-v1"]),

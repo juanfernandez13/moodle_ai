@@ -1,9 +1,14 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Loader2, Plus, X } from "lucide-react";
 import type { StudentRow, StudentIssue, StudentOptions, StudentRepeat } from "../../../domain/students/index.ts";
 import { EditableStudentTable } from "./EditableStudentTable.tsx";
 import { deriveStudentUsername } from "../../../domain/students/index.ts";
+import {
+  freshCourseNames,
+  hasCourseSeparator,
+  splitCourseNames,
+} from "./course-names.ts";
 import { studentCourses } from "./helpers.ts";
 import type { StudentEditField } from "./helpers.ts";
 import { useStageFocus } from "./hooks/use-stage-focus.ts";
@@ -44,6 +49,7 @@ export function StudentReview({
 }) {
   const heading = useStageFocus(true, false);
   const [draft, setDraft] = useState("");
+  const draftRef = useRef<HTMLInputElement>(null);
   const courses = studentCourses(destinations);
   const missing = options.enrol && courses.length === 0;
   // Um aluno repetido repete e-mail, usuário e CPF com a mesma frase: uma pendência, não três (cada campo segue em vermelho).
@@ -75,11 +81,16 @@ export function StudentReview({
       node.querySelector<HTMLElement>("[aria-invalid=true]") ?? node.querySelector<HTMLElement>("input")
     )?.focus({ preventScroll: true });
   }
-  /** O que está escrito vira mais uma disciplina (Enter, o botão ou sair do campo): nada digitado se perde. */
-  function addCourse() {
-    const value = draft.trim();
+  /** Acrescenta de uma vez os nomes que ainda não estão na lista (já aparados, sem vazios e sem repetidos). */
+  function addNames(names: string[]) {
+    const fresh = freshCourseNames(names, courses);
+    if (fresh.length) onDestinationsChange([...courses, ...fresh]);
+  }
+  /** O que está escrito vira disciplina (Enter, o botão ou sair do campo): nada digitado se perde. Vários nomes de uma vez valem. */
+  function addCourse(keepFocus = false) {
     if (draft) setDraft("");
-    if (value && !courses.includes(value)) onDestinationsChange([...courses, value]);
+    addNames(splitCourseNames(draft));
+    if (keepFocus) draftRef.current?.focus();
   }
 
   return (
@@ -135,7 +146,7 @@ export function StudentReview({
             {courses.length > 1 ? "Disciplinas" : "Disciplina"}
           </span>
           {courses.length > 0 && (
-            <ul className="stu-course-list">
+            <ul className="stu-course-list" aria-label="Disciplinas da turma">
               {courses.map((course) => (
                 <li key={course} className="stu-course">
                   <span className="stu-course-name" title={course}>
@@ -152,38 +163,67 @@ export function StudentReview({
               ))}
             </ul>
           )}
-          <span className="field stu-course-add">
-            <input
-              value={draft}
-              aria-label={courses.length ? "Adicionar outra disciplina" : "Disciplina"}
-              aria-invalid={missing || undefined}
-              aria-describedby={missing || courses.length > 1 ? "student-courses-help" : undefined}
-              placeholder={courses.length ? "Adicionar outra" : "Ex.: PROG-2026"}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
-                event.preventDefault();
-                addCourse();
-              }}
-              onBlur={addCourse}
-            />
-            <button
-              type="button"
-              className="stu-course-plus"
-              aria-label="Adicionar disciplina"
-              disabled={!draft.trim()}
-              onClick={addCourse}
-            >
-              <Plus size={16} aria-hidden="true" />
-            </button>
-          </span>
-          {(missing || courses.length > 1) && (
-            <small id="student-courses-help" className={`stu-courses-help${missing ? " error-text" : ""}`}>
-              {missing
-                ? "Falta a disciplina."
-                : `${sent} ${sent === 1 ? "aluno" : "alunos"} em cada uma`}
-            </small>
-          )}
+          <div className="stu-course-tail">
+            <span className="field stu-course-add">
+              <input
+                ref={draftRef}
+                value={draft}
+                aria-label={courses.length ? "Adicionar outra disciplina" : "Disciplina"}
+                aria-invalid={missing || undefined}
+                aria-describedby={missing || courses.length > 1 ? "student-courses-help" : undefined}
+                placeholder={courses.length ? "Adicionar outra" : "Ex.: PROG-2026"}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (!hasCourseSeparator(value)) {
+                    setDraft(value);
+                    return;
+                  }
+                  // Um separador (vírgula, ponto e vírgula, tabulação, quebra de linha) fecha o nome: o que vem
+                  // depois do último continua no campo.
+                  const cut = value.search(/[,;\r\n\t][^,;\r\n\t]*$/);
+                  addNames(splitCourseNames(value.slice(0, cut)));
+                  setDraft(value.slice(cut + 1).trimStart());
+                }}
+                onPaste={(event) => {
+                  const text = event.clipboardData.getData("text");
+                  if (!hasCourseSeparator(text)) return;
+                  event.preventDefault();
+                  // O colado entra onde o cursor está (no lugar do que estiver selecionado), como numa colagem comum.
+                  const field = event.currentTarget;
+                  const start = field.selectionStart ?? draft.length;
+                  const end = field.selectionEnd ?? start;
+                  addNames(
+                    splitCourseNames(draft.slice(0, start) + text + draft.slice(end)),
+                  );
+                  setDraft("");
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  addCourse(true);
+                }}
+                onBlur={() => addCourse()}
+              />
+              <button
+                type="button"
+                className="stu-course-plus"
+                aria-label="Adicionar disciplina"
+                disabled={!draft.trim()}
+                // Sem isto o clique tiraria o foco do campo (e o texto seria adicionado só pela saída do campo).
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => addCourse(true)}
+              >
+                <Plus size={16} aria-hidden="true" />
+              </button>
+            </span>
+            {(missing || courses.length > 1) && (
+              <small id="student-courses-help" className={`stu-courses-help${missing ? " error-text" : ""}`}>
+                {missing
+                  ? "Falta a disciplina."
+                  : `${sent} ${sent === 1 ? "aluno" : "alunos"} em cada uma`}
+              </small>
+            )}
+          </div>
         </div>
       </div>
       <div className="stu-review-table">

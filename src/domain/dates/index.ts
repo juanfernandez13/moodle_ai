@@ -130,14 +130,65 @@ function updateAvailability(
         c: [...result.c, ...added],
         showc: [...flags, ...added.map(() => false)],
       };
-    } else
-      result = {
-        op: "&",
-        c: [result, ...added],
-        showc: [false, ...added.map(() => false)],
-      };
+    } else {
+      // The old root becomes a nested set. Moodle keeps visibility flags only in the root (nested sets are read without
+      // them and saved without them), so the set's own eye moves to its slot in the new "&" root: its "show" for a
+      // "|" / "!&" root, "on" if any of the per-condition flags of a "!|" root was on, "on" when there is no flag at all.
+      let nested = result,
+        flag = true;
+      if (record(result)) {
+        const { show, showc, ...rest } = result;
+        nested = rest;
+        if (typeof show === "boolean") flag = show;
+        else if (Array.isArray(showc) && showc.length) flag = showc.some((value) => value === true);
+      }
+      result = { op: "&", c: [nested, ...added], showc: [flag, ...added.map(() => false)] };
+    }
   }
+  result = tidy(result);
   return typeof input === "string" ? JSON.stringify(result) : result;
+}
+
+const isDate = (value: unknown): boolean =>
+  record(value) && value.type === "date" && (value.d === ">=" || value.d === "<");
+
+/**
+ * Final touches on a restriction whose dates were just set: in every list the "de" dates (>=) come before the "até"
+ * dates (<), and the date conditions of the root list have their eye off.
+ * The reorder only permutes the date conditions among the slots they already occupy (stable: dates keep their relative
+ * order within a direction) and the visibility flag of each entry travels with it; other conditions keep their slots.
+ * Moodle keeps visibility flags only in the root: "showc" per condition for "&" and "!|", one "show" for "|" and "!&"
+ * (nested sets have none). Deliberately conservative choices:
+ * - dates inside a nested set keep whatever eye the set has in the root (a nested set has no eye of its own per date);
+ * - a single "show" is shared by every condition, so an "|" / "!&" root that mixes dates with other conditions keeps
+ *   its "show", and it is only turned off when every condition of the list is a date;
+ * - an absent flag is never invented.
+ */
+function tidy(value: unknown): unknown {
+  if (!record(value)) return value;
+  const root = value;
+  const rank = (child: unknown) => (record(child) && child.type === "date" && child.d === ">=" ? 0 : 1);
+  function order(node: Record<string, unknown>, depth: number): Record<string, unknown> {
+    if (depth > 32 || !Array.isArray(node.c)) return node;
+    const children = node.c.map((child) => (record(child) ? order(child, depth + 1) : child));
+    const flags =
+      Array.isArray(node.showc) && node.showc.length === children.length ? [...node.showc] : undefined;
+    const slots = children.flatMap((child, index) => (isDate(child) ? [index] : []));
+    const sorted = slots
+      .map((index) => ({ child: children[index], flag: flags?.[index], rank: rank(children[index]) }))
+      .sort((x, y) => x.rank - y.rank);
+    slots.forEach((slot, position) => {
+      children[slot] = sorted[position]!.child;
+      if (flags) flags[slot] = sorted[position]!.flag;
+    });
+    return { ...node, c: children, ...(flags ? { showc: flags } : {}) };
+  }
+  const ordered = order(root, 0);
+  if (!Array.isArray(ordered.c)) return ordered;
+  if (Array.isArray(ordered.showc) && ordered.showc.length === ordered.c.length && (ordered.op === "&" || ordered.op === "!|"))
+    return { ...ordered, showc: ordered.showc.map((flag, index) => (isDate((ordered.c as unknown[])[index]) ? false : flag)) };
+  if (typeof ordered.show === "boolean" && ordered.c.length > 0 && ordered.c.every(isDate)) return { ...ordered, show: false };
+  return ordered;
 }
 
 export function buildDatePlan(

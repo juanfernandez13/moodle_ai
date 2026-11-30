@@ -47,7 +47,7 @@ test("calendário inexistente e alvo fora das unidades impedem plano", () => {
     false,
   );
 });
-test("restrições por direção são atualizadas preservando ordem e condições não relacionadas", () => {
+test("restrições por direção são atualizadas: 'de' vem antes de 'até', olhos das datas desligados e condições não relacionadas preservadas", () => {
   const availability = {
     op: "&",
     c: [
@@ -72,9 +72,10 @@ test("restrições por direção são atualizadas preservando ordem e condiçõe
     const after = result.plan.changes[0]!.after
       .availability as typeof availability;
     assert.deepEqual(after.c[0], before.c[0]);
-    assert.deepEqual(after.showc, before.showc);
-    assert.equal(after.c[1]?.t, Date.parse("2026-10-19T02:59:00Z") / 1000);
-    assert.equal(after.c[2]?.t, Date.parse("2026-10-12T11:00:00Z") / 1000);
+    assert.deepEqual(after.showc, [false, false, false]);
+    assert.deepEqual(after.c.map((condition) => (condition as { d?: string }).d), [undefined, ">=", "<"]);
+    assert.equal(after.c[1]?.t, Date.parse("2026-10-12T11:00:00Z") / 1000);
+    assert.equal(after.c[2]?.t, Date.parse("2026-10-19T02:59:00Z") / 1000);
     assert.deepEqual(availability, before);
   }
 });

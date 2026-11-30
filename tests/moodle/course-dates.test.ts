@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { MoodleClient } from "../../src/server/moodle/client.ts";
 import { confirmDates, previewDates, readCourse } from "../../src/server/moodle/dates.ts";
 import { createMoodleApi } from "../../src/server/moodle/api.ts";
-import { BASE, coreSite, formValues, type CoreSiteOptions } from "./core-site.ts";
+import { load } from "cheerio";
+import { BASE, coreSite, formValues, page, type CoreSiteOptions } from "./core-site.ts";
 
 const input = {
   startDate: "2030-01-07",
@@ -274,4 +275,196 @@ test("rota: curso lido do Moodle e prévia de datas pela API, com sessão expira
   const expired = await api(new Request("http://app.local/api/moodle/course?courseId=4", { headers: { cookie } }), "course");
   assert.equal(expired.status, 401);
   assert.equal(editPosts(site).length, 0);
+});
+
+// A forum edit form whose own dates (Availability section: duedate, cutoffdate) are real Moodle 4.1.17 markup, ticked or not.
+const forumRestriction = (list: unknown) => JSON.stringify(list);
+function forumForm(ownDates: "on" | "off", restriction: unknown, rating?: "none" | "average"): string {
+  const $ = load(page("modedit-forum.html"));
+  if (rating) {
+    // The rating fields are always drawn; their period dates are disabled by the form script while "No ratings" is chosen.
+    $("form").first().attr("id", "mform1_mdEzc81DLaCJVun").append(page("modedit-forum.rating-dependencies.boost-4.1.lab.html"));
+    const options = $('select[name="assessed"] option');
+    options.removeAttr("selected");
+    options.filter(`[value="${rating === "none" ? 0 : 1}"]`).attr("selected", "selected");
+  }
+  const real = load(page(`modedit-forum.own-dates-${ownDates}.boost-4.1.lab.html`));
+  for (const name of ["duedate", "cutoffdate"]) $(`#fitem_id_${name}`).replaceWith(real(`#fitem_id_${name}`).toString());
+  $('input[name="availabilityconditionsjson"]').attr("value", forumRestriction(restriction));
+  return $.html();
+}
+// Moodle draws a date that is off with the current time: the selectors differ on every read.
+function drawingDisabledDatesWithTheClock(site: ReturnType<typeof coreSite>): typeof fetch {
+  let tick = 0;
+  return (async (input, init) => {
+    const response = await site.fetch(input, init);
+    if ((init?.method ?? "GET").toUpperCase() !== "GET" || !new URL(String(input)).pathname.endsWith("modedit.php")) return response;
+    const $ = load(await response.text());
+    tick++;
+    const unticked = $('input[type="checkbox"][name$="[enabled]"]').filter((_, box) => $(box).attr("checked") === undefined).map((_, box) => $(box).attr("name")!.replace("[enabled]", "")).get();
+    // The rating period dates have no "enabled" box: Moodle's form script disables them.
+    for (const prefix of [...unticked, "assesstimestart", "assesstimefinish"]) {
+      if ($(`select[name="${prefix}[minute]"]`).length === 0) continue;
+      for (const part of ["minute", "hour"]) {
+        const select = $(`select[name="${prefix}[${part}]"]`);
+        select.find("option").removeAttr("selected");
+        select.find(`option[value="${tick % (part === "minute" ? 60 : 24)}"]`).attr("selected", "selected");
+      }
+    }
+    return new Response($.html(), { status: response.status, headers: response.headers });
+  }) as typeof fetch;
+}
+const tidyRestriction = (late: boolean) => ({
+  op: "&",
+  c: late
+    ? [{ type: "date", d: "<", t: 1797778800 }, { type: "group", id: 3 }, { type: "date", d: ">=", t: 1797260400 }]
+    : [{ type: "group", id: 3 }],
+  showc: late ? [true, true, true] : [true],
+});
+const posted = (site: ReturnType<typeof coreSite>, key: string) =>
+  editPosts(site).find((request) => (request.body as URLSearchParams).get(key.startsWith("section") ? "id" : "update") === key.split(":")[1] && request.path.includes(key.startsWith("section") ? "editsection" : "modedit"))!.body as URLSearchParams;
+
+test("fórum com datas próprias ligadas: o aviso aparece, elas são desligadas no mesmo envio e a releitura confere", async () => {
+  const site = coreSite();
+  site.forms.set("module:61", forumForm("on", tidyRestriction(true)));
+  const client = new MoodleClient(BASE, { fetch: drawingDisabledDatesWithTheClock(site) });
+  const preview = await previewDates(client, 4, input);
+  assert.deepEqual(
+    preview.issues.filter((issue) => issue.code !== "unsupported_date_type").map((issue) => [issue.code, issue.message]),
+    [
+      ["forum_own_dates_off", "A data de entrega e a data limite de “Fórum da unidade” serão desligadas. O fórum abre e fecha pela restrição de acesso."],
+      ["preserved_cutoff", "O prazo de corte adicional de “Relatório & análise” será preservado. Confira se ele permite o período planejado."],
+    ],
+  );
+  const result = await confirmDates(client, preview.operation);
+  assert.deepEqual(result.results.map((item) => [item.id, item.status]), [
+    ["section:22", "applied"], ["module:61", "applied"], ["module:62", "applied"], ["section:23", "applied"], ["module:63", "applied"],
+  ]);
+  const body = posted(site, "module:61");
+  assert.deepEqual([...body.keys()].filter((name) => /^(duedate|cutoffdate)\[/.test(name)), []);
+  const stored = formValues(site.forms.get("module:61")!);
+  assert.equal(stored["duedate[enabled]"], undefined);
+  assert.equal(stored["cutoffdate[enabled]"], undefined);
+  // "de" now comes first, "até" last, the group keeps its eye, and the dates' eyes are off.
+  assert.deepEqual(JSON.parse(stored["availabilityconditionsjson"]!), {
+    op: "&",
+    c: [
+      { type: "date", d: ">=", t: seconds("2030-01-07T11:00:00.000Z") },
+      { type: "group", id: 3 },
+      { type: "date", d: "<", t: seconds("2030-01-14T02:59:00.000Z") },
+    ],
+    showc: [false, true, false],
+  });
+});
+
+test("fórum sem datas próprias não ganha aviso nem campos de data no envio, e a data que o Moodle redesenha não vira divergência", async () => {
+  const site = coreSite();
+  site.forms.set("module:61", forumForm("off", tidyRestriction(false)));
+  const client = new MoodleClient(BASE, { fetch: drawingDisabledDatesWithTheClock(site) });
+  const preview = await previewDates(client, 4, input);
+  assert.deepEqual(preview.issues.map((issue) => issue.code), ["unsupported_date_type", "preserved_cutoff"]);
+  const result = await confirmDates(client, preview.operation);
+  assert.deepEqual(result.counts, { applied: 5, error: 0, unknown: 0, not_applied: 0 });
+  assert.equal(posted(site, "module:61").has("duedate[enabled]"), false);
+  assert.equal(posted(site, "module:61").has("cutoffdate[enabled]"), false);
+});
+
+test("tarefa e quiz seguem gravando as próprias datas (inclusive o prazo de corte da tarefa) com a releitura variando", async () => {
+  const site = coreSite();
+  const client = new MoodleClient(BASE, { fetch: drawingDisabledDatesWithTheClock(site) });
+  const preview = await previewDates(client, 4, input);
+  const result = await confirmDates(client, preview.operation);
+  assert.deepEqual(result.counts, { applied: 5, error: 0, unknown: 0, not_applied: 0 });
+  const assign = posted(site, "module:62");
+  assert.equal(assign.get("duedate[enabled]"), "1");
+  assert.equal(assign.get("allowsubmissionsfromdate[enabled]"), "1");
+  assert.equal(assign.get("cutoffdate[enabled]"), "1");
+  assert.equal(assign.get("cutoffdate[day]"), "16");
+  assert.equal(posted(site, "module:63").get("timeclose[enabled]"), "1");
+});
+
+test("data desligada que o Moodle não desligou de fato continua sendo divergência", async () => {
+  const site = coreSite({ ignore: ["duedate[enabled]", "cutoffdate[enabled]"] });
+  site.forms.set("module:61", forumForm("on", tidyRestriction(true)));
+  const client = new MoodleClient(BASE, { fetch: drawingDisabledDatesWithTheClock(site) });
+  const preview = await previewDates(client, 4, input);
+  const result = await confirmDates(client, preview.operation);
+  assert.deepEqual(result.results.map((item) => [item.id, item.status]).slice(0, 2), [["section:22", "applied"], ["module:61", "unknown"]]);
+});
+
+test("datas de avaliação do fórum, desligadas pelo script do formulário, não derrubam a prévia nem a releitura", async () => {
+  const site = coreSite();
+  site.forms.set("module:61", forumForm("off", tidyRestriction(true), "none"));
+  const client = new MoodleClient(BASE, { fetch: drawingDisabledDatesWithTheClock(site) });
+  const preview = await previewDates(client, 4, input);
+  const result = await confirmDates(client, preview.operation);
+  assert.deepEqual(result.counts, { applied: 5, error: 0, unknown: 0, not_applied: 0 });
+});
+
+test("data de avaliação que o formulário não desliga continua valendo para a conferência", async () => {
+  const site = coreSite();
+  site.forms.set("module:61", forumForm("off", tidyRestriction(true), "average"));
+  const client = new MoodleClient(BASE, { fetch: drawingDisabledDatesWithTheClock(site) });
+  const preview = await previewDates(client, 4, input);
+  await assert.rejects(confirmDates(client, preview.operation), code("moodle_state_changed"));
+  assert.equal(editPosts(site).length, 0);
+});
+
+// Forum form with a rating script (real Moodle dependencies) altered or damaged, plus the clock drawing disabled dates.
+async function ratingDriftIsDetected(change: (html: string) => string) {
+  const site = coreSite();
+  site.forms.set("module:61", change(forumForm("off", tidyRestriction(true), "none")));
+  const client = new MoodleClient(BASE, { fetch: drawingDisabledDatesWithTheClock(site) });
+  const preview = await previewDates(client, 4, input);
+  await assert.rejects(confirmDates(client, preview.operation), code("moodle_state_changed"));
+  assert.equal(editPosts(site).length, 0);
+}
+test("script de dependências ausente, estragado ou de outro formulário: tudo continua sendo comparado", async () => {
+  await ratingDriftIsDetected((html) => {
+    const start = html.indexOf("<script>M.form.initFormDependencies");
+    return html.slice(0, start) + html.slice(html.indexOf("</script>", start) + "</script>".length);
+  });
+  await ratingDriftIsDetected((html) => html.replace('{"duedate[enabled]"', '{"duedate[enabled]",,'));
+  await ratingDriftIsDetected((html) => html.replace('initFormDependencies(Y, "mform1_mdEzc81DLaCJVun"', 'initFormDependencies(Y, "mform1_outro"'));
+});
+
+// A date part that a browser still posts (only hidden by the form script) versus one the form disables.
+function withExtraDate(kind: "hide" | "disable"): string {
+  const lists = kind === "hide" ? '{"1":["extra[day]"]}' : '[["extra[day]"]]';
+  const html = forumForm("off", tidyRestriction(true));
+  return html.replace("</form>", `<select name="toggle"><option value="0" selected>0</option><option value="1">1</option></select><select name="extra[day]"><option value="1" selected>1</option><option value="2">2</option></select><script>M.form.initFormDependencies(Y, "mform1_Ab12Cd34", {"toggle":{"eq":{"0":${lists}}}});</script></form>`);
+}
+test("data só escondida pelo formulário (e ainda gravada) continua na conferência; a desabilitada sai", async () => {
+  for (const [kind, detected] of [["hide", true], ["disable", false]] as const) {
+    const site = coreSite();
+    site.forms.set("module:61", withExtraDate(kind));
+    const client = new MoodleClient(BASE, { fetch: site.fetch });
+    const preview = await previewDates(client, 4, input);
+    const changed = load(site.forms.get("module:61")!);
+    changed('select[name="extra[day]"] option').removeAttr("selected");
+    changed('select[name="extra[day]"] option[value="2"]').attr("selected", "selected");
+    site.forms.set("module:61", changed.html());
+    if (detected) await assert.rejects(confirmDates(client, preview.operation), code("moodle_state_changed"));
+    else assert.equal((await confirmDates(client, preview.operation)).counts.applied, 5, kind);
+  }
+});
+
+test("aviso do fórum nomeia só a data que está ligada, e o envio desliga só ela", async () => {
+  for (const [name, other, expected] of [
+    ["duedate", "cutoffdate", "A data de entrega de “Fórum da unidade” será desligada. O fórum abre e fecha pela restrição de acesso."],
+    ["cutoffdate", "duedate", "A data limite de “Fórum da unidade” será desligada. O fórum abre e fecha pela restrição de acesso."],
+  ] as const) {
+    const site = coreSite();
+    const $ = load(forumForm("on", tidyRestriction(true)));
+    $(`input[name="${other}[enabled]"]`).removeAttr("checked");
+    site.forms.set("module:61", $.html());
+    const client = new MoodleClient(BASE, { fetch: drawingDisabledDatesWithTheClock(site) });
+    const preview = await previewDates(client, 4, input);
+    assert.deepEqual(preview.issues.filter((issue) => issue.code === "forum_own_dates_off").map((issue) => issue.message), [expected]);
+    const result = await confirmDates(client, preview.operation);
+    assert.deepEqual(result.counts, { applied: 5, error: 0, unknown: 0, not_applied: 0 });
+    const stored = formValues(site.forms.get("module:61")!);
+    assert.equal(stored[`${name}[enabled]`], undefined);
+    assert.equal(stored[`${other}[enabled]`], undefined);
+  }
 });

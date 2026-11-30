@@ -1,5 +1,7 @@
 "use client";
-import { CircleAlert, FlaskConical, LogIn } from "lucide-react";
+import { useEffect, useState } from "react";
+import { FlaskConical, LogIn } from "lucide-react";
+import { OwlNotice } from "../../components/owl-notice.tsx";
 import { Shell } from "../../components/shell.tsx";
 import { StepStack } from "../../components/step-stack.tsx";
 import type { StackStep } from "../../components/step-stack.tsx";
@@ -18,7 +20,7 @@ const COPY: Record<DatePane, { name: string; title?: string; hint?: string }> = 
   course: {
     name: "Disciplina",
     title: "Qual disciplina?",
-    hint: "Digite o nome breve ou pesquise pelo nome.",
+    hint: "Digite o número ou o nome breve da disciplina.",
   },
   plan: { name: "Novas datas", title: "Novas datas" },
   preview: { name: "Conferir", title: "Confira as datas" },
@@ -34,12 +36,24 @@ function shortDate(iso: string): string {
 /** "Ajustar datas": four steps on one page (login, course, new dates, review), or the two dates steps in test mode. */
 export function DatesWorkspace() {
   const wizard = useDateWizard();
+  // O modo de teste é ferramenta de quem desenvolve: nunca aparece na versão publicada e, no computador de quem
+  // desenvolve, só quando o endereço da página traz "?teste". Sem isso a tela é a mesma que o professor vê.
+  const [testable, setTestable] = useState(false);
+  useEffect(() => {
+    setTestable(
+      process.env.NODE_ENV !== "production" &&
+        new URLSearchParams(window.location.search).has("teste"),
+    );
+  }, []);
   const plan = wizard.demo ? wizard.preview?.plan : wizard.moodlePreview?.plan;
   const shown = wizard.shown === "preview" && !plan ? "plan" : wizard.shown;
 
   // O que cada passo feito conta na sua linha.
   const summaries: Partial<Record<DatePane, string>> = {
-    login: hostOf(wizard.moodle.status?.connectedUrl),
+    // "Nome · endereço": quem entrou, como o Moodle o mostra, e onde. Sem o nome, só o endereço.
+    login: [wizard.moodle.status?.name, hostOf(wizard.moodle.status?.connectedUrl)]
+      .filter(Boolean)
+      .join(" · "),
     course: wizard.courseTitle,
     plan: [
       shortDate(wizard.input.startDate) && `Início ${shortDate(wizard.input.startDate)}`,
@@ -61,15 +75,13 @@ export function DatesWorkspace() {
     if (id === "course")
       return (
         <DateCourseStep
-          courses={wizard.moodle.courses}
-          loading={wizard.loadingCourses}
-          loaded={wizard.coursesLoaded}
+          search={wizard.courseSearch}
           courseId={wizard.courseId}
           reading={wizard.busy}
           summary={wizard.summary}
           onPick={wizard.pickCourse}
-          onReload={() => {
-            void wizard.moodle.loadCourses();
+          onRetryRead={() => {
+            void wizard.readTargets(wizard.courseId);
           }}
           onBack={() => wizard.setPane("login")}
           onContinue={() => wizard.setPane("plan")}
@@ -106,6 +118,7 @@ export function DatesWorkspace() {
     return plan ? (
       <DateReviewStep
         plan={plan}
+        notices={wizard.demo ? [] : (wizard.moodlePreview?.notices ?? [])}
         courseTitle={wizard.courseTitle}
         demo={wizard.demo}
         busy={wizard.busy}
@@ -136,6 +149,7 @@ export function DatesWorkspace() {
     <Shell active="dates">
       <main className="step-page tool-panel dates-wizard">
         <h1 className="visually-hidden">Ajustar datas</h1>
+        {(wizard.demo || testable) && (
         <div className="dw-top">
           {wizard.demo && (
             <div className="dw-title">
@@ -156,7 +170,7 @@ export function DatesWorkspace() {
               </button>
             </div>
           )}
-          {!wizard.demo && (
+          {!wizard.demo && testable && (
             <button
               type="button"
               className="dw-link dw-mode"
@@ -168,10 +182,10 @@ export function DatesWorkspace() {
             </button>
           )}
         </div>
+        )}
         {wizard.message && (
-          <div className="status-banner error-banner" role="alert">
-            <CircleAlert size={22} aria-hidden="true" />
-            <span className="preserve-text">{wizard.message}</span>
+          <div role="alert">
+            <OwlNotice tone="error">{wizard.message}</OwlNotice>
           </div>
         )}
         {/* O resultado é a mesma etapa da conferência, mas é outra tela: a troca também vira a página. */}

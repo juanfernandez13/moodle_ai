@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Globe, LogIn, LogOut, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { Globe, LogIn, LogOut } from "lucide-react";
 import type { useMoodle } from "../hooks/use-moodle.ts";
+import { useSavedMoodleUrl } from "../helpers/saved-url.ts";
 
 /** Entrar no Moodle, com as mesmas palavras da página Datas: Endereço do Moodle, Usuário, Senha, Entrar. */
 export function MoodleConnection({
@@ -16,9 +17,15 @@ export function MoodleConnection({
   const [password, setPassword] = useState("");
   const defaultUrl = moodle.status?.defaultUrl;
 
-  useEffect(() => {
-    if (!editedUrl && defaultUrl) setUrl(defaultUrl);
-  }, [defaultUrl, editedUrl]);
+  // O endereço em que a pessoa entrou da última vez volta escrito; sem ele, vale o que o servidor sugere.
+  useSavedMoodleUrl({
+    edited: editedUrl,
+    suggested: defaultUrl,
+    connected: moodle.status?.authenticated
+      ? moodle.status.connectedUrl
+      : undefined,
+    setUrl,
+  });
 
   return (
     <section
@@ -46,16 +53,6 @@ export function MoodleConnection({
           </p>
           <p className="field-help">{moodle.status.compatibility.message}</p>
           <div className="button-row">
-            <button
-              type="button"
-              className="secondary"
-              disabled={moodle.busy}
-              onClick={() => {
-                void moodle.loadCourses();
-              }}
-            >
-              <RefreshCw size={16} /> Carregar disciplinas
-            </button>
             <button
               type="button"
               className="secondary"
