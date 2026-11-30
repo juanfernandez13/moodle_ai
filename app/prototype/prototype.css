@@ -1,0 +1,2196 @@
+/* PROTÓTIPO, descartável. Estilo das três versões em /prototype. Usa as cores do app (.application), então segue o claro e o escuro. */
+
+/* ---------- Base comum ---------- */
+.application.proto {
+  display: block;
+  min-height: 100dvh;
+  padding: 0 0 96px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  --r: 6px;
+}
+.proto h1,
+.proto h2,
+.proto h3,
+.proto p {
+  margin: 0;
+}
+.proto ul,
+.proto ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.proto button:where(:not(.dropdown-button)) {
+  font: inherit;
+  border: 1px solid transparent;
+  background: none;
+  border-radius: var(--r);
+  padding: 0 14px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.proto input,
+.proto select,
+.proto textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r);
+  min-height: 36px;
+  padding: 6px 10px;
+  width: 100%;
+}
+.proto input[type="radio"] {
+  width: auto;
+  min-height: 0;
+  accent-color: var(--action);
+}
+.proto .pt-ghost {
+  border-color: var(--button-border);
+  background: var(--surface);
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.proto .pt-ghost:hover {
+  border-color: var(--control-border);
+}
+.pt-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.pt-field {
+  display: grid;
+  gap: 4px;
+  min-width: 160px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.pt-grow {
+  flex: 1 1 280px;
+}
+.pt-drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px dashed var(--control-border);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.pt-drop div {
+  display: grid;
+  flex: 1;
+}
+.pt-drop strong {
+  font-weight: 500;
+}
+.pt-drop span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.proto .pt-table {
+  font-size: 0.875rem;
+  background: var(--surface);
+}
+.proto .pt-table th,
+.proto .pt-table td {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 12px;
+  vertical-align: middle;
+}
+.proto .pt-table th {
+  font-weight: 500;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  background: var(--support);
+}
+.pt-row-issue td:first-child {
+  box-shadow: inset 3px 0 0 var(--error);
+}
+.pt-issue {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--error);
+  font-size: 0.8125rem;
+}
+.pt-kind {
+  font-size: 0.75rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 6px;
+  justify-self: start;
+  white-space: nowrap;
+}
+.pt-old {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.pt-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Barra do protótipo: de propósito fora do desenho das telas. */
+.proto-switch {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  font: 13px/1.2 system-ui, sans-serif;
+}
+.proto .proto-switch button {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  background: #2b2b2b;
+  color: #fff;
+}
+.proto-switch span {
+  display: grid;
+  padding: 0 10px;
+  text-align: center;
+  min-width: 210px;
+}
+.proto-switch strong {
+  font-weight: 600;
+}
+.proto-switch small {
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+/* ---------- A · Uma página por vez ---------- */
+.proto-a {
+  font-family: Switzer, "Segoe UI", system-ui, sans-serif;
+}
+.pa {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 24px 0;
+}
+.pa-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pa-brand {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 560;
+  padding-bottom: 10px;
+}
+.pa-tabs {
+  display: flex;
+  gap: 4px;
+}
+.proto .pa-tabs button {
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--support);
+  color: var(--muted);
+  min-height: 38px;
+  padding: 0 18px;
+}
+.proto .pa-tabs button[aria-current] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 560;
+  min-height: 43px;
+  position: relative;
+  top: 1px;
+}
+.pa-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 520px;
+  padding: 36px 48px 28px 88px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px 0 8px 8px;
+  box-shadow: var(--shadow-card);
+}
+.pa-sheet::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 56px;
+  width: 1px;
+  background: var(--notebook-margin);
+}
+.pa-page {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.pa-sheet h1 {
+  font-size: 1.75rem;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.pa-hint {
+  color: var(--muted);
+  margin-top: 6px;
+}
+.pa-body {
+  margin-top: 28px;
+  flex: 1;
+}
+.pa-lines {
+  border-top: 1px solid var(--line);
+}
+.pa-lines > li {
+  display: grid;
+  grid-template-columns: 120px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+.pa-label {
+  color: var(--muted);
+}
+.pa-lines > li.pa-unit {
+  display: block;
+}
+.proto .pa-unit > button {
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 0;
+  justify-content: flex-start;
+  font-weight: 500;
+}
+.pa-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.pa-flag {
+  color: var(--error);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.pa-acts {
+  padding: 0 0 8px 24px;
+}
+.pa-acts li {
+  display: grid;
+  grid-template-columns: 64px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  border-top: 1px dashed var(--line);
+}
+.pa-detail {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.pa-detail[data-issue] {
+  color: var(--error);
+}
+.pa-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--error);
+  border-radius: var(--r);
+  color: var(--error);
+}
+.pa-alert button {
+  margin-left: auto;
+  color: var(--text);
+}
+.pa-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 28px;
+}
+.proto .pa-back {
+  color: var(--muted);
+  padding: 0 10px;
+}
+.proto .pa-main {
+  background: var(--action);
+  color: var(--on-action);
+  min-height: 44px;
+  padding: 0 22px;
+  font-weight: 560;
+}
+
+/* ---------- B · Fichário ---------- */
+.proto-b {
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  font-size: 0.875rem;
+  --notebook-margin: transparent;
+  --r: 4px;
+}
+.application.proto.proto-b {
+  padding-bottom: 0;
+}
+.pb {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.pb-side {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  padding: 20px 14px;
+  background: var(--surface);
+  border-right: 2px solid rgba(249, 128, 18, 0.45);
+}
+.pb-brand {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 8px;
+  font-weight: 600;
+}
+.pb-side h2 {
+  padding: 0 8px 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.pb-side ol {
+  display: grid;
+  gap: 2px;
+}
+.proto .pb-side li button {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 32px;
+  padding: 0 8px;
+  color: var(--muted);
+}
+.proto .pb-side li button[aria-current] {
+  background: var(--selected);
+  color: var(--text);
+  font-weight: 500;
+}
+.pb-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+[data-done] .pb-mark {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+}
+.pb-main {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px 32px 96px;
+}
+.pb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.pb-head h1 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.pb-head p {
+  color: var(--muted);
+  margin-top: 2px;
+}
+.pb-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.proto .pb-primary {
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pb-content {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.pb-dropbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px dashed var(--control-border);
+  border-radius: 4px;
+  color: var(--muted);
+}
+.pb-ia {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.proto .pb-ia select,
+.proto .pb-content td select {
+  width: auto;
+  min-height: 30px;
+  padding: 2px 8px;
+}
+.pb-split {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  margin: -16px -18px;
+}
+.pb-tree {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+  border-right: 1px solid var(--line);
+}
+.pb-tree h3 {
+  margin: 0 0 4px;
+  padding: 0 8px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.proto .pb-tree button {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 30px;
+  padding: 0 8px;
+}
+.proto .pb-tree button[aria-current] {
+  background: var(--selected);
+}
+.pb-tree svg {
+  margin-left: auto;
+  color: var(--error);
+}
+.pb-detail {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 18px 20px;
+}
+.pb-detail h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.pb-warn {
+  padding: 6px 10px;
+  border-left: 3px solid var(--error);
+  background: var(--support);
+  color: var(--error);
+}
+
+/* ---------- C · Tudo numa página ---------- */
+.proto-c {
+  font-family: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --r: 2px;
+  /* Os números dos passos ficam em cima da linha da margem do caderno. */
+  --gutter: calc(var(--notebook-margin-x) * 2);
+}
+.pc-top {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 64px;
+  padding: 0 32px 0 var(--gutter);
+}
+.pc-brand {
+  font-weight: 600;
+}
+.pc-top nav {
+  display: flex;
+  gap: 22px;
+}
+.proto .pc-top nav button {
+  min-height: 32px;
+  padding: 0 2px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+.proto .pc-top nav button[aria-current] {
+  color: var(--text);
+  border-bottom-color: var(--action);
+  font-weight: 600;
+}
+.pc-page {
+  max-width: 1320px;
+  padding: 24px 32px 0 0;
+}
+.pc-page h1 {
+  padding-left: var(--gutter);
+  margin-bottom: 20px;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.pc-steps > li {
+  display: grid;
+  grid-template-columns: var(--gutter) minmax(0, 1fr);
+}
+.pc-num {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 16px;
+  border: 1.5px solid var(--control-border);
+  border-radius: 50%;
+  background: var(--base);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+[data-state="now"] > .pc-num {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+}
+[data-state="done"] > .pc-num {
+  border-color: var(--action);
+  color: var(--action);
+}
+.pc-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--line);
+}
+.pc-line strong {
+  min-width: 120px;
+  font-weight: 600;
+}
+.pc-line span {
+  color: var(--muted);
+}
+.pc-line button {
+  margin-left: auto;
+}
+[data-state="later"] .pc-line {
+  color: var(--muted);
+}
+[data-state="later"] .pc-line strong {
+  font-weight: 400;
+}
+.pc-open {
+  display: grid;
+  gap: 16px;
+  margin: 8px 0 16px;
+  padding: 22px 26px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--action);
+  box-shadow: var(--shadow-card);
+}
+.pc-open h2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.pc-open > p {
+  margin-top: -10px;
+  color: var(--muted);
+}
+.pc-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.proto .pc-primary {
+  background: var(--action);
+  color: var(--on-action);
+  min-height: 42px;
+  padding: 0 22px;
+  font-weight: 600;
+}
+.pc-tiles,
+.pc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.pc-tile {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px dashed var(--control-border);
+}
+.pc-tile h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.pc-tile h3 span,
+.pc-tile li {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.pc-tile button {
+  justify-self: start;
+}
+.pc-unit {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 12px;
+  background: var(--support);
+  border: 1px solid var(--line);
+}
+.pc-unit h3 {
+  display: grid;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.pc-unit h3 span {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pc-unit ul {
+  display: grid;
+  gap: 6px;
+}
+.pc-unit li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.pc-unit li strong {
+  font-weight: 500;
+}
+.pc-unit li > span:last-child {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.pc-unit li[data-issue] {
+  border-color: var(--error);
+}
+.pc-unit li[data-issue] > span:last-child {
+  color: var(--error);
+}
+.pc-unit button {
+  justify-self: start;
+}
+
+/* ---------- D · Mistura: abas da A, passo a passo da C, largura inteira da B ---------- */
+.proto-d {
+  --r: 4px;
+  /* Ninguém escreve na linha vermelha: a logo, os números e o conteúdo começam depois dela. */
+  --start: calc(var(--notebook-margin-x) + 28px);
+  --end: 40px;
+}
+.pd-top {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: end;
+  padding: 14px var(--end) 0 var(--start);
+  border-bottom: 1px solid var(--line);
+}
+/* A coruja fica em cima da linha da margem, encabeçando a coluna dos números dos passos. */
+.pd-owl {
+  justify-self: start;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+}
+/* Passo Material: a grade de arquivos do app de hoje. Matriz numa linha, Tarefas e Quizzes grandes, IA estreita. */
+.pd-material {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+  gap: 16px;
+}
+.pd-files {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  min-width: 0;
+}
+.pd-matriz {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  background: var(--support);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.pd-matriz strong {
+  font-weight: 600;
+}
+.pd-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-file-size {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.pd-drops {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.pd-drop {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 10px;
+  min-height: 236px;
+  padding: 12px 14px;
+  border: 1px dashed var(--control-border);
+  border-radius: var(--r);
+}
+.pd-drop header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.pd-drop h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.pd-drop header span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.pd-drop header span:last-child {
+  margin-left: auto;
+}
+.pd-drop ul {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.pd-drop li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 6px 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.pd-drop-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.pd-ia {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+/* A coruja apoiada no cartão da IA, com o balão à direita (como no app de hoje). */
+.pd-mascot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 8px;
+}
+.pd-mascot img {
+  width: 64px;
+  height: 69px;
+  margin-bottom: -5px;
+  position: relative;
+  z-index: 1;
+}
+.pd-bubble {
+  position: relative;
+  flex: 1;
+  /* Um pouco acima do meio: fica na altura do rosto, não do corpo. */
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.875rem;
+}
+.pd-bubble::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
+  background: inherit;
+  border-bottom: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+.pd-ia-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--support);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.proto .pd-ia-card .pc-primary {
+  width: 100%;
+  justify-content: center;
+  padding: 0 12px;
+}
+.pd-name {
+  padding-bottom: 18px;
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pd-top .pa-tabs {
+  justify-self: end;
+}
+/* A aba aberta tem a cor da página e cobre a linha: a página inteira é a folha dessa aba. */
+.proto .pd-top .pa-tabs button[aria-current] {
+  background: var(--base);
+}
+.pd-page {
+  padding: 20px var(--end) 0 var(--start);
+}
+.proto-d .pc-steps > li {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.proto-d .pc-num {
+  justify-self: start;
+}
+.proto .pd-back {
+  margin-right: auto;
+  min-height: 36px;
+  padding: 0 14px;
+}
+
+/* ---------- D · acabamento (pedidos de 28/11/2026) ---------- */
+/* Selo do formato do arquivo: ícone e cor. */
+.pt-ext {
+  --tone: #5a6760;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 5px;
+  border-radius: 6px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.pt-ext[data-ext="docx"] {
+  --tone: #1f5fae;
+}
+.pt-ext[data-ext="pdf"] {
+  --tone: #bf3528;
+}
+.theme-dark .pt-ext[data-ext="docx"] {
+  --tone: #a3c8f7;
+}
+.theme-dark .pt-ext[data-ext="pdf"] {
+  --tone: #ffa99e;
+}
+
+/* Uma cor por ferramenta: aparece no ícone da aba, no número do passo e no botão principal. */
+.proto-d [data-tool="disciplina"] {
+  --tool: #26764f;
+  --on-tool: #fff;
+}
+.proto-d [data-tool="alunos"] {
+  --tool: #2460a7;
+  --on-tool: #fff;
+}
+.proto-d [data-tool="datas"] {
+  --tool: #a84a09;
+  --on-tool: #fff;
+}
+.theme-dark .proto-d [data-tool="disciplina"] {
+  --tool: #b6d8be;
+  --on-tool: #183728;
+}
+.theme-dark .proto-d [data-tool="alunos"] {
+  --tool: #a9cbf7;
+  --on-tool: #10243d;
+}
+.theme-dark .proto-d [data-tool="datas"] {
+  --tool: #f6bd82;
+  --on-tool: #3a2108;
+}
+
+/* Cantos: uma escala só. 12px nos quadros, 8px em botões, campos e itens, 6px nos selos. */
+.proto-d {
+  --r: 8px;
+  --r-card: 12px;
+}
+.proto-d .pa-tabs button {
+  border-radius: 10px 10px 0 0;
+}
+.proto-d .pa-tabs button svg {
+  color: var(--tool);
+}
+.proto-d .pa-tabs button,
+.proto-d .pa-tabs button[aria-current] {
+  min-height: 42px;
+}
+.proto-d .pa-tabs button[aria-current] {
+  font-weight: 650;
+}
+.proto-d [data-state="now"] > .pc-num {
+  background: var(--tool);
+  border-color: var(--tool);
+  color: var(--on-tool);
+}
+.proto-d [data-state="done"] > .pc-num {
+  border-color: var(--tool);
+  color: var(--tool);
+}
+.proto-d .pc-open {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow:
+    inset 3px 0 0 var(--tool),
+    var(--shadow-card);
+}
+.proto-d .pc-primary {
+  background: var(--tool);
+  color: var(--on-tool);
+  font-weight: 520;
+}
+.proto-d .pd-drop,
+.proto-d .pd-matriz,
+.proto-d .pd-ia-card,
+.proto-d .pd-panel,
+.proto-d .pc-unit,
+.proto-d .pt-drop {
+  border-radius: var(--r-card);
+}
+.proto-d .pc-unit li,
+.proto-d .pd-drop li {
+  border-radius: var(--r);
+}
+.proto-d .pd-drop {
+  border-color: var(--button-border);
+  background: color-mix(in srgb, var(--support) 55%, transparent);
+}
+.proto-d .pt-kind {
+  border-radius: 6px;
+}
+.proto-d .pd-bubble {
+  border-radius: 10px;
+}
+/* Tabela com cantos arredondados, como os outros quadros. */
+.proto-d .pt-table {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+.proto-d .pt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Peças de Alunos e Datas da D. */
+.proto input[type="checkbox"] {
+  width: auto;
+  min-height: 0;
+  accent-color: var(--tool, var(--action));
+}
+.pd-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.pd-panel {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--support);
+  border: 1px solid var(--line);
+}
+.pd-panel-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.pd-panel-head h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.pd-panel-head span,
+.pd-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.pd-panel-head span {
+  margin-left: auto;
+}
+.pd-seg {
+  display: inline-flex;
+  justify-self: start;
+  gap: 2px;
+  padding: 3px;
+  background: var(--support);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.pd-panel .pd-seg {
+  background: var(--surface);
+}
+.proto .pd-seg button {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 7px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.proto .pd-seg button[aria-checked="true"] {
+  background: var(--tool);
+  color: var(--on-tool);
+  font-weight: 520;
+}
+.pd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pd-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 4px 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--button-border);
+  border-radius: var(--r);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.pd-chips li.pd-chip-plain {
+  padding: 0 10px;
+}
+.proto .pd-chips li button {
+  width: 22px;
+  min-height: 22px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.pd-chips li.pd-chip-add {
+  padding: 0 3px 0 0;
+  border-style: dashed;
+}
+.proto .pd-chip-add input {
+  width: 150px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+}
+.pd-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r);
+}
+.pd-search:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.proto .pd-search input {
+  flex: 1;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: 0;
+}
+.pd-search .pd-note {
+  white-space: nowrap;
+}
+.pd-rows {
+  display: grid;
+  gap: 4px;
+}
+.pd-pick {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pd-file-row,
+.pd-pick label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 6px 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.pd-pick label {
+  padding-right: 12px;
+  cursor: pointer;
+}
+.pd-pick label:has(input:checked) {
+  border-color: var(--tool);
+  background: color-mix(in srgb, var(--tool) 9%, var(--surface));
+}
+.pd-short {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pd-empty {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  color: var(--muted);
+}
+.pd-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.pd-scope {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.pd-scope label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.proto .pd-scope input {
+  width: 64px;
+}
+.proto .pd-dates-edit input {
+  min-height: 32px;
+  padding: 2px 8px;
+  width: auto;
+}
+.pd-status {
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: var(--tool);
+  background: color-mix(in srgb, var(--tool) 12%, transparent);
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* Títulos em negrito; o texto corrido continua leve. */
+.proto-d .pd-name {
+  font-weight: 720;
+}
+.proto-d .pc-open h2 {
+  font-weight: 720;
+}
+.proto-d h3,
+.proto-d .pd-matriz strong,
+.proto-d .pc-line strong {
+  font-weight: 680;
+}
+.proto-d [data-state="later"] .pc-line strong {
+  font-weight: 500;
+}
+.proto-d .pt-table th {
+  font-weight: 650;
+  color: var(--text);
+}
+
+/* Abas: a marca colorida desliza de uma aba para a outra. */
+.pd-top .pa-tabs {
+  position: relative;
+}
+.pd-tab-ink {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  z-index: 2;
+  height: 100%;
+  /* A moldura da aba aberta: laterais finas e o alto colorido, com o mesmo raio da aba (a linha faz a curva). */
+  border: 1px solid var(--button-border);
+  border-top: 3px solid var(--tool);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  pointer-events: none;
+}
+/* Dropdown do app dentro do cartão da IA. */
+.proto-d {
+  --control-radius: 8px;
+}
+.pd-ia-card .dropdown {
+  min-width: 0;
+}
+
+/* Janela do "Ver": o arquivo numa folha. */
+.pd-dialog {
+  /* O preflight zera a margem do <dialog>; sem ela a janela gruda no canto. */
+  margin: auto;
+  width: min(980px, calc(100vw - 32px));
+  height: min(94dvh, 1240px);
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-pop);
+}
+.pd-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.pd-dialog::backdrop {
+  background: rgba(10, 25, 18, 0.45);
+}
+.pd-dialog-head,
+.pd-dialog-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 12px 18px;
+}
+.pd-dialog-head {
+  border-bottom: 1px solid var(--line);
+}
+.pd-dialog-foot {
+  border-top: 1px solid var(--line);
+}
+.pd-dialog-head h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 680;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-dialog-foot .pd-note {
+  flex: 1;
+}
+.proto .pd-dialog-foot .pc-primary {
+  min-height: 36px;
+  padding: 0 18px;
+}
+.pd-dialog-body {
+  padding: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--support);
+}
+/* A folha do documento é branca nos dois temas, como o arquivo. */
+.pd-doc {
+  /* Folha A4: 210 por 297, com as margens de um documento. A largura cabe na janela e a altura acompanha. */
+  width: min(794px, 100%);
+  aspect-ratio: 210 / 297;
+  margin: 0 auto;
+  padding: 9% 10%;
+  color: #1d2a24;
+  background: #fff;
+  border: 1px solid #d5ded9;
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(23, 62, 48, 0.08);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.pd-doc h1 {
+  margin: 0 0 8px;
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+.pd-doc h2 {
+  margin: 20px 0 6px;
+  font-size: 1.0625rem;
+  font-weight: 680;
+}
+.pd-doc p {
+  margin: 0 0 10px;
+}
+.pd-doc ul {
+  padding-left: 22px;
+  list-style: disc;
+}
+.pd-doc ol {
+  padding-left: 22px;
+  list-style: decimal;
+}
+.pd-doc ol > li {
+  margin-bottom: 12px;
+}
+.pd-doc ol ul {
+  padding-left: 0;
+  list-style: none;
+}
+.pd-doc em {
+  color: #55655d;
+  font-size: 0.875rem;
+}
+.pd-doc table {
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+.pd-doc th,
+.pd-doc td {
+  padding: 6px 10px;
+  color: inherit;
+  border: 1px solid #c9d6cf;
+}
+.pd-doc th {
+  background: #eef3f0;
+  font-weight: 650;
+}
+
+@media (max-width: 640px) {
+  .pd-dialog {
+    /* Em porcentagem (da tela), não em vw/dvh: ocupa a tela inteira em qualquer celular. */
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .pd-dialog-head {
+    padding: 10px 10px 10px 14px;
+  }
+  .pd-dialog-body {
+    padding: 10px;
+  }
+  .pd-doc {
+    /* No celular a folha não fica presa à proporção: o texto corre e a pessoa rola. */
+    aspect-ratio: auto;
+    min-height: 100%;
+    padding: 22px 18px;
+    font-size: 0.9375rem;
+  }
+  .pd-doc table {
+    display: block;
+    overflow-x: auto;
+  }
+  .pd-dialog-foot {
+    padding: 10px 14px;
+  }
+  .pd-dialog-foot .pd-note {
+    display: none;
+  }
+  .pd-dialog-foot button {
+    flex: 1;
+    justify-content: center;
+  }
+  .proto .pd-dialog-foot button {
+    min-height: 44px;
+  }
+}
+
+/* Movimento: a tela entra do lado para onde a aba foi, o passo aberto sobe de leve, a janela surge. */
+@media (prefers-reduced-motion: no-preference) {
+  .pd-tab-ink {
+    transition:
+      transform 340ms cubic-bezier(0.3, 0.75, 0.25, 1),
+      width 340ms cubic-bezier(0.3, 0.75, 0.25, 1),
+      border-top-color 340ms;
+  }
+  .proto-d .pa-tabs button {
+    transition:
+      background-color 200ms,
+      color 200ms;
+  }
+  .pd-enter {
+    animation: pd-enter 300ms var(--ease-out) both;
+  }
+  .pd-enter[data-side="left"] {
+    animation-name: pd-enter-left;
+  }
+  .pd-rise {
+    animation: pd-rise 260ms var(--ease-out) both;
+  }
+  .pd-dialog[open] {
+    animation: pd-rise 200ms var(--ease-out) both;
+  }
+  .pd-dialog[open]::backdrop {
+    animation: pd-fade 200ms both;
+  }
+}
+@keyframes pd-enter {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+@keyframes pd-enter-left {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+@keyframes pd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pd-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Troca de fonte (botão da barra do protótipo) ---------- */
+.proto[data-font="switzer"] {
+  font-family: Switzer, "Segoe UI", system-ui, sans-serif;
+}
+.proto[data-font="plex"] {
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+}
+.proto[data-font="public"] {
+  font-family: "Public Sans", "Segoe UI", system-ui, sans-serif;
+}
+.proto .proto-switch .proto-font {
+  width: auto;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------- Telas estreitas ---------- */
+@media (max-width: 900px) {
+  .proto-d {
+    --start: calc(var(--notebook-margin-x) + 12px);
+    --end: 12px;
+  }
+  .pd-top {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .pd-top .pa-tabs {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    overflow-x: auto;
+  }
+  .pd-material,
+  .pd-drops,
+  .pd-two,
+  .pd-pick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pd-drop {
+    min-height: 0;
+  }
+  .pa-sheet {
+    padding: 24px 20px 20px 44px;
+    border-radius: 0 0 8px 8px;
+  }
+  .pa-sheet::before {
+    left: 28px;
+  }
+  .pa-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .pa-lines > li {
+    grid-template-columns: 80px 1fr auto;
+  }
+  .pb,
+  .pb-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pb-side {
+    border-right: 0;
+    border-bottom: 2px solid rgba(249, 128, 18, 0.45);
+  }
+  .pb-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pb-main {
+    padding: 16px 16px 96px;
+  }
+  .pc-tiles,
+  .pc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pc-page {
+    padding-right: 16px;
+  }
+}
+
+/* ---------- D · Ver métricas (pedido de 30/11/2026) ---------- */
+/* Quarta cor de ferramenta: violeta, longe do verde, do azul e do laranja das outras. */
+.proto-d [data-tool="metricas"] {
+  --tool: #6a45a8;
+  --on-tool: #fff;
+}
+.theme-dark .proto-d [data-tool="metricas"] {
+  --tool: #cdb9f2;
+  --on-tool: #2a1748;
+}
+/* Botão de tema depois das abas, como no app. */
+.pd-top {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
+.proto .pd-theme {
+  align-self: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--button-border);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--text);
+}
+.proto .pd-theme:hover {
+  border-color: var(--control-border);
+}
+.pm-id {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pm {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.pm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.proto-d .pm-head h2 {
+  font-size: 1.375rem;
+  font-weight: 720;
+  letter-spacing: -0.015em;
+}
+.pm-head .pd-seg {
+  margin-left: 6px;
+}
+.pm-fresh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.proto .pm-fresh .pt-ghost {
+  min-height: 32px;
+}
+/* Os cinco números grandes. Cada um é um botão que leva à lista certa. */
+.pm-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.proto .pm-tile {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+  min-height: 0;
+  padding: 10px 14px 11px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  color: var(--text);
+  cursor: pointer;
+}
+.proto .pm-tile:hover {
+  border-color: var(--tool);
+}
+.pm-tile-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.pm-tile-name svg {
+  color: var(--tool);
+}
+.pm-tile-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.pm-tile-value small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.pm-tile-foot {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.pm-tile[data-tone="warn"] .pm-tile-value,
+.pm-tile[data-tone="warn"] .pm-tile-name svg {
+  color: var(--error);
+}
+.pm-tile-meter {
+  display: block;
+  justify-self: stretch;
+  height: 6px;
+  margin-top: 7px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tool) 16%, transparent);
+  overflow: hidden;
+}
+.pm-tile-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--tool);
+}
+/* A área de baixo tem altura fixa no notebook: só ela rola, a página não. */
+.pm-view {
+  min-width: 0;
+  height: max(250px, calc(100dvh - 466px));
+}
+.pm-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  height: 100%;
+}
+.pm-summary .pd-panel {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r-card);
+}
+.pm-summary .pd-panel-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Barras verticais: o número em cima da barra, o rótulo embaixo; a altura vem de --v (0 a 1). */
+.pm-bars {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  min-height: 0;
+}
+.pm-bars li {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 6px;
+  min-height: 0;
+}
+.pm-bar-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 0;
+}
+.pm-bar {
+  display: block;
+  width: min(100%, 44px);
+  height: calc((100% - 22px) * var(--v, 0));
+  border-radius: 6px 6px 2px 2px;
+  background: var(--tool);
+}
+.pm-bars li[data-low] .pm-bar {
+  background: color-mix(in srgb, var(--error) 70%, var(--surface));
+}
+.pm-bar-value {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.pm-bar-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.pm-limit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.pm-limit .dropdown {
+  min-width: 0;
+}
+.pm-people {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pm-people li {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 38px;
+  padding: 5px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.pm-person {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-tags {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-left: auto;
+}
+.pm-tag {
+  padding: 1px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 11%, transparent);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.pm-tag[data-tone="warn"] {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 11%, transparent);
+}
+.pm-list {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  height: 100%;
+}
+.pm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.proto .pm-find {
+  flex: 0 1 280px;
+  min-height: 36px;
+  margin-left: auto;
+}
+.proto .pm-find input {
+  min-height: 32px;
+}
+/* A tabela rola por dentro, com o cabeçalho preso. */
+.pm-scroll {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.proto-d .pm-scroll .pm-table {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.proto .pm-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  white-space: nowrap;
+}
+.proto .pm-table td {
+  padding-block: 7px;
+}
+.pm-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pm-muted {
+  color: var(--muted);
+}
+.pm-table td[data-tone="warn"] {
+  color: var(--error);
+}
+.proto .pm-sort {
+  min-height: 24px;
+  padding: 0;
+  gap: 4px;
+  font-weight: inherit;
+  color: inherit;
+}
+.pm-sort svg {
+  opacity: 0.4;
+}
+.pm-sort[aria-pressed="true"] svg {
+  opacity: 1;
+  color: var(--tool);
+}
+.pm-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.pm-meter-track {
+  display: block;
+  width: 72px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tool) 16%, transparent);
+  overflow: hidden;
+}
+.pm-meter-track span {
+  display: block;
+  height: 100%;
+  background: var(--tool);
+}
+.pm-meter-text {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.pm-late {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  font-size: 0.8125rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pm-view {
+    animation: pd-rise 220ms var(--ease-out) both;
+  }
+}
+
+/* Telas médias: os números quebram em linhas e o resumo fica com dois quadros. */
+@media (max-width: 1180px) {
+  .pm-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pm-view {
+    height: max(250px, calc(100dvh - 540px));
+  }
+  .pm-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pm-summary > :last-child {
+    display: none;
+  }
+}
+/* Telas estreitas e celular: tudo em coluna, a página rola, as tabelas rolam para o lado. */
+@media (max-width: 900px) {
+  .pd-top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .proto .pd-theme {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .pm-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pm-tiles > :last-child {
+    grid-column: 1 / -1;
+  }
+  .pm-view {
+    height: auto;
+  }
+  .pm-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-summary > :last-child {
+    display: grid;
+  }
+  .pm-summary .pd-panel {
+    grid-template-rows: auto 170px;
+  }
+  .pm-summary .pd-panel:nth-child(2) {
+    grid-template-rows: auto auto;
+  }
+  .pm-list {
+    height: auto;
+  }
+  .pm-scroll {
+    height: auto;
+  }
+  .pm-head .pd-seg {
+    margin-left: 0;
+  }
+  .pm-fresh {
+    margin-left: 0;
+  }
+  .pm-fresh .pd-note {
+    display: none;
+  }
+  .proto .pm-find {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .pd-pick .pm-id {
+    display: none;
+  }
+}
+
+/* Abas: nome curto no celular. */
+.pd-tab-short {
+  display: none;
+}
+.proto-d .pa-tabs button {
+  white-space: nowrap;
+}
+/* Celular: nada passa da largura da tela. */
+@media (max-width: 640px) {
+  .pd-tab-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pd-tab-short {
+    display: inline;
+  }
+  .proto-d .pa-tabs button {
+    padding: 0 12px;
+  }
+  .proto-d .pc-line strong {
+    min-width: 0;
+  }
+  .proto-d .pc-line > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .proto-d .pc-line {
+    gap: 10px;
+  }
+  .proto-d .pc-open {
+    padding: 16px 14px;
+  }
+  .pm-head .pd-seg {
+    display: flex;
+    width: 100%;
+  }
+  .proto .pm-head .pd-seg button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 6px;
+  }
+  .pm-toolbar .pd-seg {
+    display: flex;
+    width: 100%;
+  }
+  .proto .pm-toolbar .pd-seg button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 4px;
+    font-size: 0.8125rem;
+  }
+  .pm-summary .pd-panel-head {
+    flex-wrap: wrap;
+  }
+  .pm-limit {
+    margin-left: 0;
+  }
+  .pm-people li {
+    flex-wrap: wrap;
+  }
+  .pm-tags {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+  .proto .pm-fresh .pt-ghost:last-child {
+    flex: 1;
+    justify-content: center;
+  }
+  .pm-fresh {
+    width: 100%;
+  }
+}
+@media (max-width: 640px) {
+  .pm-tags {
+    flex: 1 1 100%;
+  }
+  .pm-limit .dropdown {
+    min-width: 104px;
+  }
+}
+@media (max-width: 640px) {
+  .pm-toolbar {
+    min-width: 0;
+  }
+  .pm-toolbar .pd-seg {
+    min-width: 0;
+  }
+  .proto .pm-toolbar .pd-seg button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 40px;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: center;
+  }
+  /* A tabela rola para o lado dentro do quadro; os nomes não quebram. */
+  .proto .pm-table td {
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Barra de rolagem própria (pedido de 30/11/2026) ---------- */
+/* Pílula fina na cor da aba aberta, trilho transparente, mais forte ao passar o mouse.
+   Chrome, Edge e Safari usam os pseudo-elementos; o Firefox, só cor e espessura. */
+/* Definida onde a cor da aba existe (o elemento com data-tool), para a pílula herdar a cor certa. */
+.proto-d,
+.proto-d [data-tool] {
+  --scroll-thumb: color-mix(in srgb, var(--tool, var(--muted)) 55%, transparent);
+  --scroll-thumb-hover: color-mix(in srgb, var(--tool, var(--muted)) 85%, transparent);
+}
+.proto-d ::-webkit-scrollbar,
+html:has(.proto-d)::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+.proto-d ::-webkit-scrollbar-track,
+.proto-d ::-webkit-scrollbar-corner,
+html:has(.proto-d)::-webkit-scrollbar-track,
+html:has(.proto-d)::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.proto-d ::-webkit-scrollbar-thumb {
+  /* A borda transparente afina a pílula e a afasta da beirada do quadro. */
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--scroll-thumb) padding-box;
+}
+.proto-d ::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover) padding-box;
+}
+.proto-d ::-webkit-scrollbar-thumb:active {
+  background: var(--tool, var(--muted)) padding-box;
+}
+html:has(.proto-d)::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 35%, transparent) padding-box;
+}
+html:has(.proto-d)::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--muted) 60%, transparent) padding-box;
+}
+/* As abas que rolam para o lado no celular: trilho mais baixo. */
+.proto-d .pa-tabs::-webkit-scrollbar {
+  height: 8px;
+}
+@supports (-moz-appearance: none) {
+  .proto-d *,
+  html:has(.proto-d) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb, color-mix(in srgb, var(--muted) 35%, transparent)) transparent;
+  }
+}
