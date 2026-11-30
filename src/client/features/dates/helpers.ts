@@ -275,6 +275,10 @@ const PLAIN: Record<string, string> = {
   "Confira o cronograma.": "Confira o dia e os horários.",
 };
 
+/** What the server says when it no longer knows the preview (another instance, a restart): nothing was sent. */
+export const DATES_PREVIEW_LOST =
+  "A conferência se perdeu. Clique em “Ver como fica” de novo.";
+
 export function friendlyMessage(text: string): string {
   return text
     .split("\n")

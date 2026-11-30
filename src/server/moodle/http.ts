@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { MoodleError } from "./errors.ts";
 import {
   canonicalMoodleUrl,
@@ -16,6 +17,15 @@ export type HttpOptions = {
   timeoutMs?: number;
   maximumBytes?: number;
 };
+/** One cookie of the private jar, exactly what is needed to send it back; the shape that may travel in the state cookie. */
+export const cookieEntrySchema = z.strictObject({
+  name: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+  value: z.string().min(1).max(1024).regex(/^[^\x00-\x20;,\x7f]+$/),
+  path: z.string().max(256).regex(/^\/[^\x00-\x20;,\x7f]*$/),
+  secure: z.boolean(),
+  expires: z.number().finite().optional(),
+});
+export type CookieEntry = z.infer<typeof cookieEntrySchema>;
 type Cookie = {
   value: string;
   path: string;
@@ -70,6 +80,39 @@ export class MoodleHttp {
   }
   clear(): void {
     this.cookies.clear();
+  }
+  /** The live cookies of this origin's jar, for carrying the session in the browser. */
+  exportCookies(): CookieEntry[] {
+    const entries: CookieEntry[] = [];
+    for (const [key, cookie] of this.cookies) {
+      if (cookie.expires !== undefined && cookie.expires <= Date.now()) continue;
+      const entry = cookieEntrySchema.safeParse({
+        name: key.slice(key.indexOf("\n") + 1),
+        value: cookie.value,
+        path: cookie.path,
+        secure: cookie.secure,
+        ...(cookie.expires !== undefined ? { expires: cookie.expires } : {}),
+      });
+      if (entry.success) entries.push(entry.data);
+    }
+    return entries;
+  }
+  /** Replaces the jar. Every entry is validated; they are only ever sent to this origin, like any other cookie. */
+  importCookies(entries: readonly unknown[]): void {
+    const parsed = z.array(cookieEntrySchema).max(16).safeParse(entries);
+    if (!parsed.success)
+      throw new MoodleError(
+        "invalid_session_state",
+        "A conexão guardada não é válida.",
+      );
+    this.cookies.clear();
+    for (const entry of parsed.data)
+      this.cookies.set(`${entry.path}\n${entry.name}`, {
+        value: entry.value,
+        path: entry.path,
+        secure: entry.secure,
+        ...(entry.expires !== undefined ? { expires: entry.expires } : {}),
+      });
   }
   private absorb(response: Response, url: URL): void {
     for (const raw of response.headers.getSetCookie()) {

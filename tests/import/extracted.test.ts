@@ -236,3 +236,76 @@ test("rota: aceita JSON da mesma origem e responde sempre em JSON, também ao re
   const foreign = await post("{}", { origin: "https://outro.exemplo" });
   assert.equal(foreign.status, 403);
 });
+
+test("linhas longas de espaços não travam a leitura sem IA (o pedido não custa minutos de servidor)", async () => {
+  const spaces = " ".repeat(100_000);
+  const lines = [
+    `par:${spaces}x`,
+    `alternativa:${spaces}\nx`,
+    `tópico 1:${spaces}\nx`,
+    `tarefa:${spaces}\nx`,
+    `questão mc:${spaces}\nx`,
+  ];
+  for (const text of lines) {
+    const started = performance.now();
+    await importExtracted({
+      documents: [
+        {
+          id: "source-1",
+          name: "planejamento.txt",
+          mediaType: "text/plain",
+          blocks: [{ id: "block-source-1-1", kind: "text", text }],
+          assets: [],
+          issues: [],
+        },
+      ],
+      ...options,
+    });
+    const took = performance.now() - started;
+    assert.ok(took < 1000, `${text.slice(0, 12)}… levou ${Math.round(took)} ms`);
+  }
+});
+
+test("o par continua lido como antes: enunciado e resposta cortados no primeiro =>", async () => {
+  const text = [
+    "Disciplina: Planejamento fictício",
+    "Código: PLN-01",
+    "Tópico 1: Pares",
+    "Quiz: Ligar",
+    "Nota: 10",
+    "Tentativas: 1",
+    "Embaralhar: false",
+    "Questão associativa: Ligue as colunas",
+    "par:  Brasil   =>  Brasília ",
+    "par: 2 + 2 => 4 => quatro",
+  ].join("\n");
+  const result = await importExtracted({
+    documents: [
+      {
+        id: "source-1",
+        name: "planejamento.txt",
+        mediaType: "text/plain",
+        blocks: text.split("\n").map((line, index) => ({
+          id: `block-source-1-${index + 1}`,
+          kind: "text" as const,
+          text: line,
+        })),
+        assets: [],
+        issues: [],
+      },
+    ],
+    ...options,
+  });
+  assert.equal(result.ok, true, JSON.stringify(result.issues));
+  if (!result.ok) return;
+  const question = result.draft.sections[0]!.activities[0]! as unknown as {
+    questions: { pairs: { statement: string; answer: string }[] }[];
+  };
+  assert.deepEqual(
+    question.questions[0]!.pairs.map(({ statement, answer }) => [statement, answer]),
+    [
+      ["Brasil", "Brasília"],
+      ["2 + 2", "4 => quatro"],
+    ],
+  );
+});

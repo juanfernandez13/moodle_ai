@@ -56,6 +56,21 @@ function booleanValue(value: string): unknown {
       : value;
 }
 
+/**
+ * "par: enunciado => resposta", lido com um corte no primeiro "=>" e não com uma expressão regular: um texto longo de
+ * espaços fazia a expressão antiga levar minutos (tempo cúbico). Devolve [linha, enunciado, resposta] como exec faria.
+ */
+function pairLine(text: string): [string, string, string] | null {
+  const head = /^par\s*:/i.exec(text);
+  if (!head || /[\n\r\u2028\u2029]/.test(text)) return null;
+  const rest = text.slice(head[0].length);
+  const cut = rest.indexOf("=>");
+  if (cut < 0) return null;
+  const statement = rest.slice(0, cut).trim();
+  const answer = rest.slice(cut + 2).trim();
+  return statement && answer ? [text, statement, answer] : null;
+}
+
 export function interpretOffline(
   documents: ExtractedDocument[],
   profile: ImportProfile,
@@ -105,8 +120,8 @@ export function interpretOffline(
   };
   const sectionPattern =
     profile === "docx-topicos-v1"
-      ? /^t[oó]pico(?:\s+\d+)?\s*[:–-]\s*(.+)$/i
-      : /^semana(?:\s+\d+)?\s*[:–-]\s*(.+)$/i;
+      ? /^t[oó]pico(?:\s+\d+)?\s*[:–-]\s*(\S.*)$/i
+      : /^semana(?:\s+\d+)?\s*[:–-]\s*(\S.*)$/i;
   const activities: Record<string, string> = {
     forum: "forum",
     tarefa: "assignment",
@@ -190,7 +205,7 @@ export function interpretOffline(
       return true;
     }
     const module =
-      /^(f[oó]rum|tarefa|quiz|question[aá]rio|chat|wiki|gloss[aá]rio)\s*:\s*(.+)$/i.exec(
+      /^(f[oó]rum|tarefa|quiz|question[aá]rio|chat|wiki|gloss[aá]rio)\s*:\s*(\S.*)$/i.exec(
         text,
       );
     if (module) {
@@ -232,7 +247,7 @@ export function interpretOffline(
       return true;
     }
     const questionTitle =
-      /^quest[aã]o\s+(mc|m[uú]ltipla escolha|associativa|discursiva)\s*:\s*(.+)$/i.exec(
+      /^quest[aã]o\s+(mc|m[uú]ltipla escolha|associativa|discursiva)\s*:\s*(\S.*)$/i.exec(
         text,
       );
     if (questionTitle) {
@@ -280,7 +295,7 @@ export function interpretOffline(
       );
       return true;
     }
-    const alternative = /^alternativa( correta)?\s*:\s*(.+)$/i.exec(text);
+    const alternative = /^alternativa( correta)?\s*:\s*(\S.*)$/i.exec(text);
     if (alternative) {
       if (question?.type !== "multiple-choice") {
         issues.push(
@@ -314,7 +329,7 @@ export function interpretOffline(
       );
       return true;
     }
-    const pair = /^par\s*:\s*(.+?)\s*=>\s*(.+)$/i.exec(text);
+    const pair = pairLine(text);
     if (pair) {
       if (question?.type !== "matching") {
         issues.push(

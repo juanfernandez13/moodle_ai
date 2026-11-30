@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { moodlePost } from "../../../components/moodle-connection.tsx";
+import { STUDENTS_PREVIEW_LOST } from "../helpers.ts";
 import type { StudentPreview } from "../../../../domain/students/index.ts";
 import {
   moodleStudentPreviewSchema,
@@ -98,6 +99,14 @@ export function useStudentMoodle({
       setUnknownResult(unknown.current);
     } catch (failure) {
       if (expectedSession !== sessionGeneration.current) return;
+      // The server did not know the preview, so nothing was sent: free to preview again, no "unknown result".
+      if (
+        failure instanceof Error &&
+        failure.message === STUDENTS_PREVIEW_LOST
+      ) {
+        setError(failure.message);
+        return;
+      }
       unknown.current = true;
       setUnknownResult(true);
       setError(

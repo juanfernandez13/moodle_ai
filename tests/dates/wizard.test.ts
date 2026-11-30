@@ -13,6 +13,7 @@ import type {
 } from "../../src/domain/dates/index.ts";
 import {
   dateMoment,
+  DATES_PREVIEW_LOST,
   dateResultLabel,
   dateTargets,
   friendlyMessage,
@@ -225,6 +226,7 @@ function fixture(
     moodlePost: post,
     issuesMessage: (_value: unknown, fallback: string) => fallback,
     dateTargets,
+    DATES_PREVIEW_LOST,
     fetch: async (url: string) => {
       urls.push(url);
       return Response.json({ ok: true, targets });
@@ -389,4 +391,31 @@ test("uma segunda aplicação não mostra o resultado da primeira enquanto esper
   await second;
   assert.equal(render().results.length, 1);
   assert.equal(render().busy, false);
+});
+
+test("uma conferência perdida volta ao plano e não trava a ferramenta como desconhecida", async () => {
+  const calls: string[] = [];
+  let lost = true;
+  const { render } = fixture(async (path, body) => {
+    calls.push(path);
+    if (path.endsWith("/preview")) return preview(body);
+    if (lost) throw new Error(DATES_PREVIEW_LOST);
+    return { ok: true, results: [] };
+  });
+  render().selectCourse(5);
+  await render().previewMoodleDates();
+  assert.equal(render().pane, "preview");
+  await render().confirmDates();
+  const planner = render();
+  assert.equal(planner.unknownResult, false);
+  assert.equal(planner.pane, "plan");
+  assert.equal(planner.error, DATES_PREVIEW_LOST);
+  lost = false;
+  await planner.previewMoodleDates();
+  assert.equal(render().pane, "preview");
+  assert.deepEqual(calls, [
+    "/api/moodle/dates/preview",
+    "/api/moodle/dates/confirm",
+    "/api/moodle/dates/preview",
+  ]);
 });

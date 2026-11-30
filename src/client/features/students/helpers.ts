@@ -1,5 +1,9 @@
 import type { StudentOptions, StudentRow } from "../../../domain/students/index.ts";
 
+/** What the server says when it no longer knows the preview (another instance, a restart): nothing was sent. */
+export const STUDENTS_PREVIEW_LOST =
+  "A prévia se perdeu. Clique em “Ver prévia” de novo.";
+
 export const studentFields = [
   ["fullName", "Nome completo"], ["firstName", "Primeiro nome"],
   ["lastName", "Sobrenome"], ["email", "E-mail"], ["username", "Usuário"],

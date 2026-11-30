@@ -4,7 +4,14 @@ import { hasSameOrigin } from "../../shared/request-origin.ts";
 import { MoodleClient } from "./client.ts";
 import { MoodleError } from "./http.ts";
 import type { HttpOptions } from "./http.ts";
-import { canonicalMoodleUrl, LAB_URL } from "./url-policy.ts";
+import { canonicalMoodleUrl, LAB_URL, resolveDestination } from "./url-policy.ts";
+import { clientKey } from "./client-key.ts";
+import {
+  MINIMUM_SECRET_LENGTH,
+  openSession,
+  sealSession,
+} from "./session-cookie.ts";
+import type { SessionState } from "./session-cookie.ts";
 import { previewStudents, confirmStudents } from "./students.ts";
 import type { StudentOperation } from "./students.ts";
 import { readCourse, previewDates, confirmDates } from "./dates.ts";
@@ -13,9 +20,22 @@ import type { DateOperation } from "./dates.ts";
 
 export const LAB_PROFILE = "moodle-4.1.17-lab-ops-v1";
 const COOKIE = "moodle_ai_session";
+/** The login itself, sealed, so that any server instance can rebuild the session (see session-cookie.ts). */
+const STATE_COOKIE = `${COOKIE}_s`;
+/** One sentence for the two tools; the client compares it to avoid treating a lost preview as an unknown send. */
+export const PREVIEW_LOST = {
+  dates: "A conferência se perdeu. Clique em “Ver como fica” de novo.",
+  students: "A prévia se perdeu. Clique em “Ver prévia” de novo.",
+} as const;
 const SESSION_TTL = 30 * 60_000,
   OPERATION_TTL = 10 * 60_000;
 const LIMIT_SESSIONS = 100,
+  LIMIT_SESSIONS_PER_CLIENT = 5,
+  LIMIT_ATTEMPTS = 5,
+  LIMIT_ATTEMPTS_PER_CLIENT = 20,
+  LIMIT_ATTEMPTS_PER_ACCOUNT = 10,
+  LIMIT_REHYDRATIONS_PER_CLIENT = 30,
+  LIMIT_ATTEMPT_TABLE = 1000,
   LIMIT_OPERATIONS = 4;
 export type MoodleAction =
   | "status"
@@ -31,6 +51,12 @@ type Configuration = HttpOptions & {
   url?: string;
   profile?: string;
   now?: () => number;
+  /** Protects the cookie that carries the login between server instances; without it the cookie is only HttpOnly. */
+  sessionSecret?: string;
+  /** Trust x-real-ip / x-forwarded-for (a proxy we control sits in front). Off by default. */
+  trustProxy?: boolean;
+  /** Running on Vercel: x-vercel-forwarded-for is set by the platform. */
+  vercel?: boolean;
 };
 type Operation = {
   value: StudentOperation | DateOperation;
@@ -42,6 +68,8 @@ type Session = {
   name: string;
   expires: number;
   busy: boolean;
+  /** Whose session this is (see client-key.ts), for the per-client cap. */
+  owner: string;
   /** The lookup in flight, if any. A newer one aborts it; leaving the session aborts it too. */
   search?: AbortController | undefined;
   operations: Map<string, Operation>;
@@ -112,20 +140,31 @@ function response(value: unknown, status = 200, cookie?: string): Response {
   if (cookie) headers.set("set-cookie", cookie);
   return new Response(JSON.stringify(value), { status, headers });
 }
+function setCookie(
+  request: Request,
+  name: string,
+  value: string,
+  seconds: number,
+): string {
+  return `${name}=${value}; Path=/api/moodle; HttpOnly; SameSite=Strict; Max-Age=${seconds}${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`;
+}
 function cookie(
   request: Request,
   id: string,
   seconds = SESSION_TTL / 1000,
 ): string {
-  return `${COOKIE}=${id}; Path=/api/moodle; HttpOnly; SameSite=Strict; Max-Age=${seconds}${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`;
+  return setCookie(request, COOKIE, id, seconds);
 }
-function sessionId(request: Request): string | undefined {
-  const raw = request.headers
+function cookieValue(request: Request, name: string): string | undefined {
+  return request.headers
     .get("cookie")
     ?.split(";")
     .map((value) => value.trim())
-    .find((value) => value.startsWith(`${COOKIE}=`))
-    ?.slice(COOKIE.length + 1);
+    .find((value) => value.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+}
+function sessionId(request: Request): string | undefined {
+  const raw = cookieValue(request, COOKIE);
   return raw && z.uuid().safeParse(raw).success ? raw : undefined;
 }
 async function parse<T>(
@@ -202,6 +241,7 @@ export function createMoodleApi(
   const sessions = new Map<string, Session>(),
     now = config.now ?? Date.now;
   const loginAttempts = new Map<string, { time: number; count: number }>();
+  const rehydrations = new Map<string, { time: number; count: number }>();
   let defaultUrl: string | undefined;
   let defaultIssue: { code: string; message: string } | undefined;
   if (config.url) {
@@ -215,6 +255,17 @@ export function createMoodleApi(
       };
     }
   }
+  // A secret that is too short is a configuration error: the login then stays in memory only (never plain), and the
+  // status says so once. The value is never echoed.
+  const rawSecret = config.sessionSecret?.trim() ? config.sessionSecret : undefined;
+  const secretIssue =
+    rawSecret !== undefined && rawSecret.length < MINIMUM_SECRET_LENGTH
+      ? {
+          code: "invalid_configuration",
+          message: `A chave MOODLE_SESSION_SECRET precisa ter ${MINIMUM_SECRET_LENGTH} caracteres ou mais. Enquanto isso, a conexão pode se perder entre pedidos.`,
+        }
+      : undefined;
+  const secret = secretIssue ? undefined : rawSecret;
   const sweep = () => {
     for (const [id, session] of sessions) {
       if (session.expires <= now()) {
@@ -228,8 +279,164 @@ export function createMoodleApi(
     }
     for (const [origin, attempt] of loginAttempts)
       if (now() - attempt.time > 60_000) loginAttempts.delete(origin);
+    for (const [origin, attempt] of rehydrations)
+      if (now() - attempt.time > 60_000) rehydrations.delete(origin);
   };
+  /** Drops a session from memory only: the browser still holds its state cookie, so it rebuilds on the next request. */
+  const evict = (id: string) => {
+    const old = sessions.get(id);
+    if (!old) return;
+    sessions.delete(id);
+    old.search?.abort();
+    old.operations.clear();
+  };
+  /** Registers a session, evicting the least recently used ones instead of ever refusing. */
+  const admit = (id: string, session: Session) => {
+    // Everybody behind the shared "local" bucket is not one client: only the global table limits them.
+    const own =
+      session.owner === "local"
+        ? []
+        : [...sessions].filter(([, value]) => value.owner === session.owner);
+    const surplus = own.length - LIMIT_SESSIONS_PER_CLIENT + 1;
+    for (const [oldest] of own.slice(0, Math.max(0, surplus))) evict(oldest);
+    while (sessions.size >= LIMIT_SESSIONS) {
+      const [oldest] = sessions.keys();
+      if (oldest === undefined) break;
+      evict(oldest);
+    }
+    sessions.set(id, session);
+  };
+  type Context = {
+    id?: string | undefined;
+    /** The state the request carried: undefined = no cookie, null = a cookie that does not open. */
+    carried?: SessionState | null | undefined;
+    stateRaw?: string | undefined;
+    sessionRaw?: string | undefined;
+    /** The session this request used; the cookies are built from it even if the table evicted it meanwhile. */
+    session?: Session | undefined;
+    /** True only when the session truly ended (logout, Moodle said so, refused or tampered state). */
+    ended?: boolean;
+    /** A fresh session id this request minted when it rebuilt the session. */
+    issued?: string | undefined;
+    /** Too many rebuilds from this client: nothing was rebuilt, nothing is cleared. */
+    throttled?: boolean;
+    owner?: string;
+  };
+  /**
+   * Rebuilds a session from the state cookie when this instance does not know it. The address goes through the same
+   * policy as a login (syntax, host and DNS) before anything is built; Moodle itself is not contacted.
+   */
+  async function rehydrate(
+    context: Context,
+  ): Promise<Session | undefined> {
+    const state = context.carried;
+    if (!state || state.exp <= now()) return undefined;
+    const owner = context.owner ?? "local";
+    if (owner !== "local") {
+      const entry = rehydrations.get(owner);
+      if (entry && entry.count >= LIMIT_REHYDRATIONS_PER_CLIENT) {
+        context.throttled = true;
+        return undefined;
+      }
+      rehydrations.delete(owner);
+      rehydrations.set(owner, {
+        time: entry?.time ?? now(),
+        count: (entry?.count ?? 0) + 1,
+      });
+      while (rehydrations.size > LIMIT_ATTEMPT_TABLE) {
+        const [first] = rehydrations.keys();
+        if (first === undefined) break;
+        rehydrations.delete(first);
+      }
+    }
+    let client: MoodleClient;
+    try {
+      const base = canonicalMoodleUrl(state.url);
+      await resolveDestination(base, config.resolve);
+      client = new MoodleClient(base.href, config);
+      client.http.importCookies(state.cookies);
+    } catch {
+      context.carried = null;
+      return undefined;
+    }
+    // Always a fresh id: the id in the request is never adopted for a session rebuilt from a cookie.
+    const newId = crypto.randomUUID();
+    const rebuilt: Session = {
+      client,
+      name: state.name,
+      expires: state.exp,
+      busy: false,
+      owner: context.owner ?? "local",
+      operations: new Map(),
+    };
+    admit(newId, rebuilt);
+    context.id = newId;
+    context.issued = newId;
+    return rebuilt;
+  }
+  /** Keeps the two cookies in step with what this instance now holds. */
+  function settle(
+    request: Request,
+    result: Response,
+    context: Context,
+  ): Response {
+    const names = result.headers
+      .getSetCookie()
+      .map((value) => value.slice(0, value.indexOf("=")));
+    const clear = (name: string) =>
+      result.headers.append("set-cookie", setCookie(request, name, "", 0));
+    const live = context.ended ? undefined : context.session;
+    const seconds = live ? Math.floor((live.expires - now()) / 1000) : 0;
+    if (live && seconds <= 0) context.ended = true;
+    if (!live) {
+      // An eviction, a refused login or a throttled rebuild never get here with a reason to clear anything.
+      if (!context.ended) return result;
+      if (context.stateRaw !== undefined && !names.includes(STATE_COOKIE))
+        clear(STATE_COOKIE);
+      if (context.sessionRaw !== undefined && !names.includes(COOKIE))
+        clear(COOKIE);
+      return result;
+    }
+    if (context.issued && !names.includes(COOKIE))
+      result.headers.append(
+        "set-cookie",
+        cookie(request, context.issued, seconds),
+      );
+    if (names.includes(STATE_COOKIE) || secretIssue) return result;
+    const state: SessionState = {
+      v: 1,
+      url: live.client.http.base.href,
+      cookies: live.client.http.exportCookies(),
+      name: live.name,
+      exp: live.expires,
+    };
+    const carried = context.carried;
+    if (
+      carried &&
+      carried.url === state.url &&
+      carried.exp === state.exp &&
+      carried.name === state.name &&
+      JSON.stringify(carried.cookies) === JSON.stringify(state.cookies)
+    )
+      return result;
+    const sealed = sealSession(state, secret);
+    if (sealed)
+      result.headers.append(
+        "set-cookie",
+        setCookie(request, STATE_COOKIE, sealed, seconds),
+      );
+    else if (context.stateRaw !== undefined) clear(STATE_COOKIE);
+    return result;
+  }
   return async (request, action) => {
+    const context: Context = {};
+    return settle(request, await handle(request, action, context), context);
+  };
+  async function handle(
+    request: Request,
+    action: MoodleAction,
+    context: Context,
+  ): Promise<Response> {
     let session: Session | undefined,
       locked = false,
       disconnected = false;
@@ -258,22 +465,48 @@ export function createMoodleApi(
           "invalid_origin",
           "A operação deve partir desta aplicação.",
         );
-      const id = sessionId(request);
+      let id = sessionId(request);
+      context.id = id;
+      context.sessionRaw = cookieValue(request, COOKIE);
+      context.stateRaw = cookieValue(request, STATE_COOKIE);
+      context.carried =
+        context.stateRaw === undefined || secretIssue
+          ? undefined
+          : openSession(context.stateRaw, secret, now());
+      context.owner = clientKey(request.headers, {
+        vercel: config.vercel ?? false,
+        trustProxy: config.trustProxy ?? false,
+      });
       session = id ? sessions.get(id) : undefined;
+      // Most recently used goes last, so the first entries are the ones to evict.
+      if (session && id) {
+        sessions.delete(id);
+        sessions.set(id, session);
+      }
+      // Another instance may have created this login: rebuild it from the cookie, without calling Moodle.
+      if (!session && action !== "login") {
+        session = await rehydrate(context);
+        id = context.id;
+        if (
+          !session &&
+          !context.throttled &&
+          (context.stateRaw !== undefined || context.sessionRaw !== undefined)
+        )
+          context.ended = true;
+      }
+      context.session = session;
       if (action === "status") {
         let authenticated = false;
         // While a lookup is in flight Moodle holds the session for it: a status check would queue behind it, time out
         // and drop a session that is fine. The answer is "connected" until the lookup ends.
         if (session && !session.busy && !session.search) {
-          try {
-            authenticated = await session.client.alive();
-          } catch {
-            authenticated = false;
-          }
+          // Only a clear "not logged in" from Moodle ends the session; a timeout or a failure leaves it alone.
+          authenticated = await session.client.alive();
           if (!authenticated) {
             session.client.http.clear();
-            sessions.delete(id!);
+            if (id) sessions.delete(id);
             session = undefined;
+            context.ended = true;
           }
         } else authenticated = Boolean(session);
         const connectedUrl = authenticated
@@ -289,7 +522,9 @@ export function createMoodleApi(
           compatibility: proof,
           ...(defaultUrl ? { defaultUrl } : {}),
           ...(authenticated ? { name: session?.name, connectedUrl } : {}),
-          ...(defaultIssue ? { issues: [defaultIssue] } : {}),
+          ...(defaultIssue || secretIssue
+            ? { issues: [defaultIssue, secretIssue].filter(Boolean) }
+            : {}),
         });
       }
       if (action === "logout") {
@@ -309,6 +544,7 @@ export function createMoodleApi(
             session.client.http.clear();
           }
         }
+        context.ended = true;
         return response({ ok: true }, 200, cookie(request, "", 0));
       }
       if (action === "login") {
@@ -320,22 +556,46 @@ export function createMoodleApi(
             "Informe a URL base do Moodle para conectar.",
           );
         const targetUrl = canonicalMoodleUrl(requestedUrl).href;
-        const key = `${targetUrl}\n${credentials.username.toLowerCase()}`,
-          previous = loginAttempts.get(key);
-        if (previous && previous.count >= 5)
+        const owner = context.owner ?? "local";
+        const account = JSON.stringify([
+            "account",
+            targetUrl,
+            credentials.username.toLowerCase(),
+          ]),
+          key = JSON.stringify([
+            owner,
+            targetUrl,
+            credentials.username.toLowerCase(),
+          ]),
+          total = JSON.stringify([owner]),
+          shared = owner === "local";
+        // Per client: the account, then the whole client; per account for everybody, whoever asks. The shared
+        // "local" bucket is not one client, so only the per-account limit applies to it.
+        const over = (entry: string, limit: number) =>
+          (loginAttempts.get(entry)?.count ?? 0) >= limit;
+        if (
+          over(account, LIMIT_ATTEMPTS_PER_ACCOUNT) ||
+          (!shared &&
+            (over(key, LIMIT_ATTEMPTS) || over(total, LIMIT_ATTEMPTS_PER_CLIENT)))
+        )
           throw new MoodleError(
             "login_rate_limit",
             "Aguarde um minuto antes de tentar conectar novamente.",
           );
-        if (loginAttempts.size >= 200 && !previous)
-          throw new MoodleError(
-            "login_rate_limit",
-            "Aguarde um minuto antes de tentar conectar novamente.",
-          );
-        loginAttempts.set(key, {
-          time: previous?.time ?? now(),
-          count: (previous?.count ?? 0) + 1,
-        });
+        // A full table drops its oldest entries (insertion order) instead of refusing anybody.
+        for (const entry of shared ? [account] : [account, key, total]) {
+          const old = loginAttempts.get(entry);
+          loginAttempts.delete(entry);
+          while (loginAttempts.size >= LIMIT_ATTEMPT_TABLE) {
+            const [first] = loginAttempts.keys();
+            if (first === undefined) break;
+            loginAttempts.delete(first);
+          }
+          loginAttempts.set(entry, {
+            time: old?.time ?? now(),
+            count: (old?.count ?? 0) + 1,
+          });
+        }
         if (session && id) {
           if (session.busy)
             throw new MoodleError(
@@ -348,13 +608,10 @@ export function createMoodleApi(
           session.search?.abort();
           session.client.http.clear();
           session = undefined;
+          context.session = undefined;
+          context.ended = true;
           disconnected = true;
         }
-        if (sessions.size >= LIMIT_SESSIONS)
-          throw new MoodleError(
-            "session_limit",
-            "O limite de sessões locais foi atingido. Tente novamente após a expiração.",
-          );
         const client = new MoodleClient(targetUrl, config);
         let authenticated: { name: string };
         try {
@@ -367,14 +624,20 @@ export function createMoodleApi(
           throw error;
         }
         const newId = crypto.randomUUID();
-        sessions.set(newId, {
+        context.id = newId;
+        const created: Session = {
           client,
           name: authenticated.name,
           expires: now() + SESSION_TTL,
           busy: false,
+          owner,
           operations: new Map(),
-        });
+        };
+        admit(newId, created);
+        context.session = created;
+        context.ended = false;
         loginAttempts.delete(key);
+        loginAttempts.delete(account);
         return response(
           {
             ok: true,
@@ -487,8 +750,10 @@ export function createMoodleApi(
       const input = await parse(request, confirmSchema, 4096);
       const operation = session.operations.get(input.previewId),
         kind = action === "studentsConfirm" ? "students" : "dates";
+      // Previews live in this instance's memory only: another instance (or a restart) does not know this one.
+      if (!operation)
+        throw new MoodleError("stale_preview", PREVIEW_LOST[kind]);
       if (
-        !operation ||
         operation.consumed ||
         operation.value.kind !== kind ||
         operation.value.hash !== input.expectedHash ||
@@ -516,10 +781,11 @@ export function createMoodleApi(
       const known = error instanceof MoodleError || error instanceof BodyError;
       const code = known ? error.code : "moodle_operation_failed";
       if (code === "session_expired" && session) {
+        context.ended = true;
         session.search?.abort();
         session.client.http.clear();
-        for (const [id, value] of sessions)
-          if (value === session) sessions.delete(id);
+        for (const [key, value] of sessions)
+          if (value === session) sessions.delete(key);
       }
       const status =
         code === "invalid_origin"
@@ -571,7 +837,7 @@ export function createMoodleApi(
     } finally {
       if (locked && session) session.busy = false;
     }
-  };
+  }
 }
 
 const registry = globalThis as typeof globalThis & {
@@ -583,13 +849,19 @@ export function handleMoodleRequest(
 ): Promise<Response> {
   const url = process.env.MOODLE_URL,
     profile = process.env.MOODLE_CAPABILITY_PROFILE,
-    key = JSON.stringify([url, profile]);
+    sessionSecret = process.env.MOODLE_SESSION_SECRET,
+    trustProxy = process.env.MOODLE_TRUST_PROXY === "1",
+    vercel = Boolean(process.env.VERCEL),
+    key = JSON.stringify([url, profile, sessionSecret, trustProxy, vercel]);
   if (!registry.__moodleAiOps || registry.__moodleAiOps.key !== key)
     registry.__moodleAiOps = {
       key,
       api: createMoodleApi({
         ...(url ? { url } : {}),
         ...(profile ? { profile } : {}),
+        ...(sessionSecret ? { sessionSecret } : {}),
+        trustProxy,
+        vercel,
       }),
     };
   return registry.__moodleAiOps.api(request, action);

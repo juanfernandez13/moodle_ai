@@ -17,6 +17,7 @@ import {
   createStudentExample,
   editableStudentFields,
   sheetCourses,
+  STUDENTS_PREVIEW_LOST,
   studentFieldLabels,
 } from "../../src/client/features/students/helpers.ts";
 import {
@@ -89,6 +90,7 @@ function workflowFixture(
     buildStudentPreview,
     buildStudentBatches,
     moodlePost: post,
+    STUDENTS_PREVIEW_LOST,
     moodleStudentPreviewSchema,
     moodleStudentConfirmSchema,
   };
@@ -489,4 +491,29 @@ test("the same student written under two disciplines is a repeat, not a conflict
     workflow.validation.repeats.map((repeat) => [repeat.rowNumber, repeat.first]),
     [[2, 1]],
   );
+});
+
+test("uma prévia de alunos perdida mostra o aviso e deixa pedir a prévia de novo", async () => {
+  let lost = true;
+  let previews = 0;
+  const render = workflowFixture(async (url) => {
+    if (url.endsWith("/preview")) {
+      previews++;
+      return remotePreview(candidate);
+    }
+    if (lost) throw new Error(STUDENTS_PREVIEW_LOST);
+    return { ok: true, results: [], counts: {} };
+  });
+  let workflow = await prepared(render);
+  const candidate = workflow.csv.previews[0]!;
+  await workflow.remote.previewMoodle();
+  await render().remote.confirmMoodle();
+  workflow = render();
+  assert.equal(workflow.error, STUDENTS_PREVIEW_LOST);
+  assert.equal(workflow.remote.unknownResult, false);
+  assert.equal(workflow.remote.moodlePreview, null);
+  await workflow.remote.previewMoodle();
+  assert.equal(previews, 2);
+  assert.notEqual(render().remote.moodlePreview, null);
+  lost = false;
 });

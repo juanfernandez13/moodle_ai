@@ -12,7 +12,7 @@ import {
   moodlePost,
   issuesMessage,
 } from "../../components/moodle-connection.tsx";
-import { dateTargets } from "./helpers.ts";
+import { DATES_PREVIEW_LOST, dateTargets } from "./helpers.ts";
 import type { DatePane, DateOperationResult } from "./types.ts";
 
 /**
@@ -242,6 +242,12 @@ export function useDatePlanner() {
       setUnknownResult(unknown.current);
     } catch (failure) {
       if (expectedSession !== sessionGeneration.current) return;
+      // The server did not know the preview, so nothing was sent: back to the plan, free to preview again.
+      if (failure instanceof Error && failure.message === DATES_PREVIEW_LOST) {
+        setPane("plan");
+        setError(failure.message);
+        return;
+      }
       unknown.current = true;
       setUnknownResult(true);
       // The results page tells the person it is unknown and what to do; the banner only adds the reason.
