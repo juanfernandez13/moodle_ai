@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
-import { BookOpen, CalendarDays, Moon, Sun, Users } from "lucide-react";
+import { BookOpen, CalendarDays, ChartColumn, Moon, Sun, Users } from "lucide-react";
 import {
   SYSTEM_DARK,
   THEME_KEY,
@@ -277,12 +277,13 @@ function useFocusRescue() {
   }, []);
 }
 
-type Tool = "course" | "students" | "dates";
-/** As três ferramentas: a rota, o nome da cor (data-tool, globals.css) e o ícone de cada uma. */
+type Tool = "course" | "students" | "dates" | "metrics";
+/** As quatro ferramentas: a rota, o nome da cor (data-tool, globals.css) e o ícone de cada uma. */
 const TOOLS = [
   { id: "course", color: "disciplina", href: "/", label: "Criar disciplina", Icon: BookOpen },
   { id: "students", color: "alunos", href: "/cadastro-lote", label: "Cadastrar alunos", Icon: Users },
   { id: "dates", color: "datas", href: "/datas", label: "Ajustar datas", Icon: CalendarDays },
+  { id: "metrics", color: "metricas", href: "/metricas", label: "Ver métricas", Icon: ChartColumn },
 ] as const;
 
 /**

@@ -224,6 +224,8 @@ hr {
   --on-tool-alunos: #fff;
   --tool-datas: #a84a09;
   --on-tool-datas: #fff;
+  --tool-metricas: #6a45a8;
+  --on-tool-metricas: #fff;
   --tool: var(--action);
   --on-tool: var(--on-action);
   /* Escala enxuta: texto de 14px, apoio de 13px e controles de 36px (30px os pequenos, 40px o botão principal da etapa).
@@ -291,6 +293,8 @@ hr {
   --on-tool-alunos: #10243d;
   --tool-datas: #f6bd82;
   --on-tool-datas: #3a2108;
+  --tool-metricas: #cdb9f2;
+  --on-tool-metricas: #2a1748;
   --select-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23c5d9ce' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --focus: #a4dbba;
   --error: #ffbdc6;
@@ -316,6 +320,10 @@ hr {
 [data-tool="datas"] {
   --tool: var(--tool-datas);
   --on-tool: var(--on-tool-datas);
+}
+[data-tool="metricas"] {
+  --tool: var(--tool-metricas);
+  --on-tool: var(--on-tool-metricas);
 }
 /* Na tela de uma ferramenta, a cor dela é a cor de ação: botão principal, ícones de ação, foco e o fundo do que está
    escolhido. (Depois do bloco do tema escuro, para vencer por ordem.) */

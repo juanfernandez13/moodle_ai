@@ -1,0 +1,687 @@
+/* Métricas (/metricas): "Ver métricas", três passos empilhados (StepStack) e, no último, o quadro da turma.
+   Carregado depois de dates.css. A tela reaproveita as classes dw-* de Datas (entrar, escolher a disciplina); o que é do
+   quadro (mt-*) fica todo escopado em .metrics-tool, então as outras ferramentas não são tocadas.
+
+   Altura: no notebook a página não rola; o quadro tem a altura que sobra e só as áreas de baixo (a lista de pessoas, as
+   tabelas) rolam por dentro. Dentro do quadro as barras de rolagem verticais somem (a roda e o dedo ainda rolam) e fica só a
+   horizontal, fina, na cor da ferramenta. Controles de 36px, texto de 14px, sem negrito. */
+
+.metrics-tool {
+  --mt-thumb: color-mix(in srgb, var(--tool, var(--muted)) 55%, transparent);
+  --mt-thumb-hover: color-mix(in srgb, var(--tool, var(--muted)) 85%, transparent);
+}
+
+/* ---------- Barras de rolagem: só a horizontal, na cor da ferramenta ---------- */
+.metrics-tool ::-webkit-scrollbar {
+  width: 0;
+  height: 10px;
+}
+.metrics-tool ::-webkit-scrollbar-track,
+.metrics-tool ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.metrics-tool ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--mt-thumb) padding-box;
+}
+.metrics-tool ::-webkit-scrollbar-thumb:hover {
+  background: var(--mt-thumb-hover) padding-box;
+}
+@supports (-moz-appearance: none) {
+  .metrics-tool * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mt-thumb) transparent;
+  }
+}
+/* A lista de disciplinas herda "scrollbar-width: thin" de Datas, que no Chrome vale mais que o desenho acima. */
+.metrics-tool .dw-body-list .dw-courses {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+@supports (-moz-appearance: none) {
+  .metrics-tool .dw-body-list .dw-courses {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mt-thumb) transparent;
+  }
+}
+
+/* ---------- O quadro ---------- */
+.metrics-tool .mt-board {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.metrics-tool .mt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+}
+.metrics-tool .mt-course {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.metrics-tool .mt-course-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.metrics-tool .mt-course-id {
+  flex: none;
+  white-space: nowrap;
+}
+.metrics-tool .mt-open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--tool);
+}
+.metrics-tool .mt-open:hover {
+  border-color: var(--tool);
+}
+.metrics-tool .mt-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.metrics-tool .mt-fresh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.metrics-tool .mt-time {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* Escolha de uma entre poucas (o que ver, quais alunos). */
+.metrics-tool .mt-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--support);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.metrics-tool .mt-seg button {
+  min-height: calc(var(--ctl) - 8px);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-badge);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.metrics-tool .mt-seg button:hover {
+  color: var(--text);
+}
+.metrics-tool .mt-seg button[aria-checked="true"] {
+  background: var(--tool);
+  color: var(--on-tool);
+  font-weight: var(--w-medium);
+}
+
+/* Botões pequenos: contorno suave, 36px de altura. */
+.metrics-tool .mt-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--ctl);
+  padding: 0 12px;
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.metrics-tool .mt-ghost svg {
+  color: var(--tool);
+}
+.metrics-tool .mt-ghost:hover {
+  border-color: var(--control-border);
+}
+.metrics-tool .mt-ghost.mt-icon {
+  width: var(--ctl);
+  padding: 0;
+}
+.metrics-tool .mt-ghost.mt-small {
+  min-height: var(--ctl-sm);
+  padding: 0 10px;
+  font-size: 0.8125rem;
+}
+
+/* Os cinco números. Cada um é um botão que leva à lista certa. */
+.metrics-tool .mt-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.metrics-tool .mt-tile {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+  min-height: 0;
+  padding: 10px 14px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  font-weight: 400;
+}
+.metrics-tool .mt-tile:hover {
+  border-color: var(--tool);
+}
+.metrics-tool .mt-tile-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.metrics-tool .mt-tile-name svg {
+  flex: none;
+  color: var(--tool);
+}
+.metrics-tool .mt-tile-value {
+  font-size: 1.75rem;
+  font-weight: var(--w-medium);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.metrics-tool .mt-tile-value small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.metrics-tool .mt-tile-foot {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.metrics-tool .mt-tile[data-tone="warn"] .mt-tile-value,
+.metrics-tool .mt-tile[data-tone="warn"] .mt-tile-name svg {
+  color: var(--error);
+}
+.metrics-tool .mt-tile-meter {
+  display: block;
+  justify-self: stretch;
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tool) 16%, transparent);
+  overflow: hidden;
+}
+.metrics-tool .mt-tile-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--tool);
+}
+.metrics-tool .mt-notes {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* A área de baixo tem altura fixa no notebook: só ela rola, a página não. */
+.metrics-tool .mt-view {
+  min-width: 0;
+  height: max(230px, calc(100dvh - var(--mt-chrome, 410px)));
+}
+.metrics-tool .mt-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  height: 100%;
+}
+.metrics-tool .mt-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 14px;
+  overflow: hidden;
+  background: var(--support);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+.metrics-tool .mt-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--ctl-sm);
+}
+.metrics-tool .mt-panel-head h3 {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: var(--w-medium);
+}
+.metrics-tool .mt-panel-head > span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.metrics-tool .mt-empty {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--support);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Barras verticais: o número em cima da barra, o rótulo embaixo; a altura vem de --v (0 a 1). */
+.metrics-tool .mt-bars {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.metrics-tool .mt-bars li {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 6px;
+  min-height: 0;
+}
+.metrics-tool .mt-bar-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 0;
+}
+.metrics-tool .mt-bar {
+  display: block;
+  width: min(100%, 44px);
+  height: calc((100% - 22px) * var(--v, 0));
+  border-radius: 6px 6px 2px 2px;
+  background: var(--tool);
+}
+.metrics-tool .mt-bars li[data-low] .mt-bar {
+  background: color-mix(in srgb, var(--error) 70%, var(--surface));
+}
+.metrics-tool .mt-bar-value {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.metrics-tool .mt-bar-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+/* Num celular "8 a 15 dias" e "Mais de 15" não cabem lado a lado: todos os rótulos ganham duas linhas de altura, para as
+   barras continuarem alinhadas, e os longos quebram em vez de se encostar. */
+@media (max-width: 640px) {
+  .metrics-tool .mt-bar-label {
+    white-space: normal;
+    min-height: 2.4em;
+  }
+}
+
+.metrics-tool .mt-limit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.metrics-tool .mt-panel-head .mt-limit > span {
+  margin-left: 0;
+}
+.metrics-tool .mt-limit .dropdown {
+  min-width: 0;
+}
+.metrics-tool .mt-people {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.metrics-tool .mt-people li {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: var(--ctl);
+  padding: 4px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.metrics-tool .mt-person {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.metrics-tool .mt-tags {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-left: auto;
+}
+.metrics-tool .mt-tag {
+  padding: 1px 8px;
+  border-radius: var(--radius-badge);
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 11%, transparent);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.metrics-tool .mt-tag[data-tone="warn"] {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 11%, transparent);
+}
+.metrics-tool .mt-tag-wide {
+  display: inline-block;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+/* Alunos: a barra de filtros e a tabela, que rola por dentro com o cabeçalho preso. */
+.metrics-tool .mt-list {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  height: 100%;
+}
+.metrics-tool .mt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.metrics-tool .mt-find {
+  display: flex;
+  flex: 0 1 280px;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ctl);
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+}
+.metrics-tool .mt-find:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.metrics-tool .mt-find input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  outline: 0;
+}
+.metrics-tool .mt-scroll {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.metrics-tool .mt-scroll > .mt-empty {
+  border: 0;
+}
+.metrics-tool .mt-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+.metrics-tool .mt-table th,
+.metrics-tool .mt-table td {
+  padding: 7px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.metrics-tool .mt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.metrics-tool .mt-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--support);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.metrics-tool .mt-table td[data-tone="warn"] {
+  color: var(--error);
+}
+.metrics-tool .mt-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.metrics-tool .mt-muted {
+  color: var(--muted);
+}
+.metrics-tool .mt-kind {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-badge);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.metrics-tool .mt-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.metrics-tool .mt-sort svg {
+  opacity: 0.4;
+}
+.metrics-tool .mt-sort[aria-pressed="true"] svg {
+  opacity: 1;
+  color: var(--tool);
+}
+.metrics-tool .mt-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.metrics-tool .mt-meter-track {
+  display: block;
+  width: 72px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tool) 16%, transparent);
+  overflow: hidden;
+}
+.metrics-tool .mt-meter-track span {
+  display: block;
+  height: 100%;
+  background: var(--tool);
+}
+.metrics-tool .mt-meter-text {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.metrics-tool .mt-late {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8125rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .metrics-tool .mt-view {
+    animation: step-rise 220ms var(--ease-out) both;
+  }
+}
+
+/* Telas médias: os números quebram em linhas e o resumo fica com dois quadros. */
+@media (max-width: 1180px) {
+  .metrics-tool .mt-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .metrics-tool .mt-view {
+    height: max(230px, calc(100dvh - var(--mt-chrome-mid, 500px)));
+  }
+  .metrics-tool .mt-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics-tool .mt-summary > :last-child {
+    display: none;
+  }
+}
+/* Telas estreitas e celular: tudo em coluna, a página rola, as tabelas rolam para o lado. */
+@media (max-width: 979px), (max-height: 539px) {
+  .metrics-tool .mt-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics-tool .mt-tiles > :last-child {
+    grid-column: 1 / -1;
+  }
+  .metrics-tool .mt-view,
+  .metrics-tool .mt-list,
+  .metrics-tool .mt-scroll {
+    height: auto;
+  }
+  .metrics-tool .mt-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrics-tool .mt-summary > :last-child {
+    display: grid;
+  }
+  .metrics-tool .mt-panel {
+    grid-template-rows: auto 170px;
+  }
+  .metrics-tool .mt-panel:nth-child(2) {
+    grid-template-rows: auto auto;
+  }
+  .metrics-tool .mt-people {
+    overflow: visible;
+  }
+  .metrics-tool .mt-scroll {
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+  .metrics-tool .mt-table th {
+    position: static;
+  }
+  .metrics-tool .mt-fresh {
+    margin-left: 0;
+  }
+  .metrics-tool .mt-find {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+}
+@media (max-width: 640px) {
+  .metrics-tool .mt-head > .mt-seg,
+  .metrics-tool .mt-toolbar > .mt-seg {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+  }
+  .metrics-tool .mt-seg button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 4px;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .metrics-tool .mt-toolbar .mt-seg button {
+    min-height: 40px;
+    font-size: 0.8125rem;
+  }
+  .metrics-tool .mt-fresh {
+    width: 100%;
+  }
+  .metrics-tool .mt-fresh .mt-time {
+    display: none;
+  }
+  .metrics-tool .mt-fresh .mt-ghost:last-child {
+    flex: 1;
+  }
+  .metrics-tool .mt-course-name {
+    max-width: 100%;
+  }
+  .metrics-tool .mt-panel-head {
+    flex-wrap: wrap;
+  }
+  .metrics-tool .mt-limit {
+    margin-left: 0;
+  }
+  .metrics-tool .mt-people li {
+    flex-wrap: wrap;
+  }
+  .metrics-tool .mt-tags {
+    flex-wrap: wrap;
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .metrics-tool .mt-tile-value {
+    font-size: 1.5rem;
+  }
+}

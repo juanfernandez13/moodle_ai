@@ -17,6 +17,7 @@ import type { StudentOperation } from "./students.ts";
 import { readCourse, previewDates, confirmDates } from "./dates.ts";
 import { findCourses, parseCourseQuery } from "./course-search.ts";
 import type { DateOperation } from "./dates.ts";
+import { readMetrics } from "./metrics.ts";
 
 export const LAB_PROFILE = "moodle-4.1.17-lab-ops-v1";
 const COOKIE = "moodle_ai_session";
@@ -36,13 +37,18 @@ const LIMIT_SESSIONS = 100,
   LIMIT_ATTEMPTS_PER_ACCOUNT = 10,
   LIMIT_REHYDRATIONS_PER_CLIENT = 30,
   LIMIT_ATTEMPT_TABLE = 1000,
-  LIMIT_OPERATIONS = 4;
+  LIMIT_OPERATIONS = 4,
+  /** One metrics read costs dozens of Moodle pages: a few per minute per Moodle login is plenty for a person. */
+  LIMIT_METRICS_PER_MINUTE = 6,
+  /** The whole read stops here, under the route's maxDuration (300 s). */
+  METRICS_DEADLINE = 240_000;
 export type MoodleAction =
   | "status"
   | "login"
   | "logout"
   | "courses"
   | "course"
+  | "metrics"
   | "studentsPreview"
   | "studentsConfirm"
   | "datesPreview"
@@ -243,6 +249,10 @@ export function createMoodleApi(
     now = config.now ?? Date.now;
   const loginAttempts = new Map<string, { time: number; count: number }>();
   const rehydrations = new Map<string, { time: number; count: number }>();
+  // Keyed by the Moodle login itself (address + Moodle session cookie), not by this app's session entry: a session rebuilt
+  // from the state cookie is a new entry with its own "busy" flag, but it is the same Moodle login.
+  const metricsRunning = new Set<string>();
+  const metricsReads = new Map<string, { time: number; count: number }>();
   let defaultUrl: string | undefined;
   let defaultIssue: { code: string; message: string } | undefined;
   if (config.url) {
@@ -282,6 +292,8 @@ export function createMoodleApi(
       if (now() - attempt.time > 60_000) loginAttempts.delete(origin);
     for (const [origin, attempt] of rehydrations)
       if (now() - attempt.time > 60_000) rehydrations.delete(origin);
+    for (const [key, reads] of metricsReads)
+      if (now() - reads.time > 60_000) metricsReads.delete(key);
   };
   /** Drops a session from memory only: the browser still holds its state cookie, so it rebuilds on the next request. */
   const evict = (id: string) => {
@@ -462,6 +474,14 @@ export function createMoodleApi(
           405,
         );
       if (mutation && !hasSameOrigin(request))
+        throw new MoodleError(
+          "invalid_origin",
+          "A operação deve partir desta aplicação.",
+        );
+      // A GET carries no Origin, so the browser's own Fetch Metadata tells: another site (or a sibling subdomain, which
+      // SameSite does not stop) cannot start the costly read. Clients that send no such header are not browsers on a page.
+      const site = request.headers.get("sec-fetch-site");
+      if (action === "metrics" && site && site !== "same-origin" && site !== "none")
         throw new MoodleError(
           "invalid_origin",
           "A operação deve partir desta aplicação.",
@@ -665,7 +685,7 @@ export function createMoodleApi(
         );
       session.busy = true;
       locked = true;
-      if (action === "course") {
+      if (action === "course" || action === "metrics") {
         const url = new URL(request.url);
         if (
           [...url.searchParams.keys()].some((key) => key !== "courseId") ||
@@ -691,6 +711,44 @@ export function createMoodleApi(
             "invalid_input",
             "Informe um ID de curso válido.",
           );
+        // Metrics: Moodle checks each page against this person's own login, and readMetrics refuses unless the grader
+        // report of this very course opens. Nothing is cached: every request reads Moodle again for whoever asks.
+        if (action === "metrics") {
+          const moodleSession = session.client.http
+            .exportCookies()
+            .filter((entry) => /^MoodleSession/i.test(entry.name))
+            .map((entry) => entry.value)
+            .join("|");
+          const key = JSON.stringify([session.client.http.base.href, moodleSession || session.name]);
+          if (metricsRunning.has(key))
+            throw new MoodleError(
+              "operation_busy",
+              "As métricas ainda estão sendo lidas. Aguarde um instante.",
+            );
+          const reads = metricsReads.get(key);
+          if (reads && reads.count >= LIMIT_METRICS_PER_MINUTE)
+            throw new MoodleError(
+              "metrics_rate_limit",
+              "Muitas leituras seguidas. Aguarde um minuto e tente de novo.",
+            );
+          metricsReads.set(key, { time: reads?.time ?? now(), count: (reads?.count ?? 0) + 1 });
+          while (metricsReads.size > LIMIT_ATTEMPT_TABLE) {
+            const [first] = metricsReads.keys();
+            if (first === undefined) break;
+            metricsReads.delete(first);
+          }
+          metricsRunning.add(key);
+          // Leaving the page (or picking another course) aborts the read: no Moodle page is asked after that.
+          const signal = AbortSignal.any([request.signal, AbortSignal.timeout(METRICS_DEADLINE)]);
+          try {
+            return response({
+              ok: true,
+              metrics: await readMetrics(session.client, courseId, undefined, signal),
+            });
+          } finally {
+            metricsRunning.delete(key);
+          }
+        }
         const course = await readCourse(session.client, courseId);
         return response({
           ok: true,
@@ -789,7 +847,7 @@ export function createMoodleApi(
           if (value === session) sessions.delete(key);
       }
       const status =
-        code === "invalid_origin"
+        code === "invalid_origin" || code === "metrics_forbidden"
           ? 403
           : [
                 "invalid_credentials",
@@ -806,7 +864,7 @@ export function createMoodleApi(
               ? 409
               : code === "request_too_large"
                 ? 413
-                : code === "login_rate_limit"
+                : code === "login_rate_limit" || code === "metrics_rate_limit"
                   ? 429
                   : [
                         "invalid_input",
@@ -814,6 +872,7 @@ export function createMoodleApi(
                         "invalid_json",
                         "invalid_students",
                         "invalid_date_plan",
+                        "metrics_too_large",
                         "invalid_moodle_url",
                         "unsafe_moodle_url",
                         "unsafe_moodle_address",

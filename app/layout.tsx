@@ -8,6 +8,7 @@ import "./styles/editor.css";
 import "./styles/tools.css";
 import "./styles/students.css";
 import "./styles/dates.css";
+import "./styles/metrics.css";
 import "./styles/page-turn.css";
 import "./styles/step-stack.css";
 
